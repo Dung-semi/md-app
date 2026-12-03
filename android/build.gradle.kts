@@ -19,6 +19,24 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// Some plugins (tflite_flutter) compile Java for 11 but leave Kotlin at the
+// JDK default, which fails Gradle's JVM-target check. Align Kotlin with Java.
+subprojects {
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        val javaTask = project.tasks.findByName(
+            name.replace("Kotlin", "JavaWithJavac"),
+        ) as? JavaCompile
+        val target = javaTask?.targetCompatibility
+        if (target != null) {
+            compilerOptions.jvmTarget.set(
+                org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(
+                    target,
+                ),
+            )
+        }
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

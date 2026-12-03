@@ -3,7 +3,7 @@
 ## Đang ở: Giai đoạn 2 — Chụp và đăng ảnh, "Ảnh của tôi" (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- Bắt đầu GĐ2: chọn gói camera/geolocator/nén ảnh/nsfw, viết migration `posts` + RPC + bucket `photos`, kiểm thử ẩn danh mục 9.1–9.3.
+- GĐ2: code app đã xong và đã cài lên điện thoại (commit dee9690 + sửa Gradle). CHỜ người dùng: (1) chạy `supabase/migrations/20261204000001_posts_storage.sql` trong SQL Editor, (2) chạy `supabase/tests/anonymity_test.sql` (phải ra hộp đỏ "ALL ANONYMITY TESTS PASSED"), (3) thử trên điện thoại theo danh sách bước. Sau đó: kiểm tra REST (anon bị chặn get_post/posts), kiểm tra file Storage mất khi xóa, đánh dấu GĐ2 xong, push.
 
 ## Đã xong
 - [x] 2026-12-03 — Giai đoạn 1 — Khung app + đăng nhập (người dùng đã thử 8 bước trên điện thoại, đều được): Flutter ở gốc repo, `com.dungsemi.md`, theme màu thương hiệu, go_router + 4 tab, đăng ký/đăng nhập/đăng xuất, kiểm tra username trùng, icon + màn hình chờ, README. Migration `20261203000001_profiles_app_config.sql` đã chạy trên Supabase (kiểm tra REST: RPC đúng, app_config đủ, anon không đọc được profiles).
@@ -18,6 +18,7 @@
   - Git: email repo = `184264259+Dung-semi@users.noreply.github.com` (đã viết lại các commit cũ trước khi push). Remote: `https://github.com/Dung-semi/md-app.git` (công khai).
 
 ## Quyết định kỹ thuật
+- 2026-12-03 (GĐ2): camera 0.12 (khung vuông = cắt giữa), geolocator 14 (`isMocked`, chỉ quyền khi dùng app), xử lý ảnh: flutter_image_compress giải mã + xoay theo EXIF → gói `image` cắt vuông 1080/360 (isolate) → WebP q75→35 tới khi ≤200 KB, thumb q70; EXIF bị bỏ. NSFW: nsfw_detector_flutter `NsfwDetector.load(threshold)` + `detectNSFWFromBytes` trên ảnh 360; lỗi mô hình thì cho qua (còn báo cáo). Nominatim: 1 lần `/reverse` mỗi ảnh lúc đăng, hàng đợi ≥1,1 s, cache, User-Agent `MDApp/1.0.0 (https://github.com/Dung-semi/md-app)`. Tên file Storage: `full/<uuid>.webp` + `thumb/<uuid>.webp` cùng uuid. Xóa ảnh: RPC `delete_post` trả đường dẫn → app xóa qua Storage API.
 - 2026-12-03: Flutter đặt ở gốc repo; package `com.dungsemi.md`; minSdk 26. Flutter 3.50 tách Material sang gói `material_ui` → import `package:material_ui/material_ui.dart`.
 - 2026-12-03: Riverpod 3 + go_router 18 (redirect theo phiên đăng nhập, StatefulShellRoute cho 4 tab). Profile tạo bằng trigger `handle_new_user` đọc `username` từ metadata lúc đăng ký; app kiểm tra trùng trước bằng RPC `is_username_available`.
 - 2026-12-03: thư mục dự án `C:\dev\md-app`, Flutter SDK `C:\dev\flutter` (tránh lỗi khóa file do OneDrive đồng bộ).
@@ -30,3 +31,4 @@
 ## Lỗi đã biết / mẹo môi trường
 - Gradle (AGP) tự cài gói SDK hay thất bại vì `sdkmanager` cũ đã bị Google thay bằng CLI `android`. Thiếu gói nào → cài tay: `"%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\bin\android.exe" sdk install <gói>` (vd `ndk/28.2.13676358`, `build-tools/36.0.0`). CLI đôi khi báo "Failed to connect to remote repository": chạy lại.
 - Ảnh `adb exec-out screencap` của app Flutter trên máy này ra màu đen → kiểm tra bằng `adb shell dumpsys activity activities | grep topResumedActivity` hoặc nhờ người dùng nhìn.
+- Plugin `tflite_flutter` (dùng bởi nsfw_detector_flutter) build lỗi "Inconsistent JVM Target" (Java 11 vs Kotlin 25) → `android/build.gradle.kts` ép Kotlin jvmTarget theo Java của từng plugin.
