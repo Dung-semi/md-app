@@ -131,11 +131,10 @@ Thanh điều hướng dưới cùng có 4 tab: **Trang chính · Bản đồ ·
 ```
 ┌─ TRANG CHÍNH ──────────────┐
 │ MD                    🔔   │
-│ ┌────────────────────────┐ │
-│ │      [ ◉ CHỤP ẢNH ]    │ │  ← nút lớn, mở màn hình chụp
-│ └────────────────────────┘ │
 │ Ảnh của bạn · 2 giờ trước  │  ← chỉ khi có ảnh mình chụp trong 24h
-│ [ ảnh vuông lớn ]          │
+│ [ ảnh vuông lớn ]          │  ← không có thì khung vuông trống + lời nhắc
+│          ( ◉ )             │  ← nút chụp tròn kiểu Locket, dưới ảnh
+│                            │     (vòng viền + hình tròn cam có icon máy ảnh)
 │ ── Gần bạn ──              │
 │ [ ảnh ] Quán X · 1,2 km    │  ← lướt dọc, mỗi ảnh 1 trang
 │ [ ảnh ] ...                │

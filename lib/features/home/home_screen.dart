@@ -46,24 +46,35 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            SizedBox(
-              height: 64,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
+            if (!showLatest)
+              AspectRatio(
+                aspectRatio: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(32),
+                  ),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.photo_camera_outlined,
+                          size: 48,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          S.noPhotoToday,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                onPressed: () => _openCamera(context, ref),
-                icon: const Icon(Icons.photo_camera, size: 28),
-                label: const Text(
-                  S.takePhoto,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
               ),
-            ),
             if (showLatest) ...[
-              const SizedBox(height: 20),
               Text(
                 '${S.yourPhoto} · ${TimeFormat.relative(latest.takenAt)}',
                 style: Theme.of(context).textTheme.titleMedium,
@@ -72,7 +83,7 @@ class HomeScreen extends ConsumerWidget {
               InkWell(
                 onTap: () => context.push(Routes.postPath(latest.id)),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(32),
                   child: AspectRatio(
                     aspectRatio: 1,
                     child: CachedNetworkImage(
@@ -97,6 +108,10 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
             ],
+            const SizedBox(height: 20),
+            Center(
+              child: _ShutterButton(onPressed: () => _openCamera(context, ref)),
+            ),
             const SizedBox(height: 32),
             Icon(
               Icons.explore_outlined,
@@ -110,6 +125,43 @@ class HomeScreen extends ConsumerWidget {
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Locket-style round shutter: an outer ring around a filled circle.
+class _ShutterButton extends StatelessWidget {
+  const _ShutterButton({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: S.takePhoto,
+      child: Container(
+        width: 88,
+        height: 88,
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: scheme.secondary, width: 4),
+        ),
+        child: Material(
+          color: scheme.secondary,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: Icon(
+              Icons.camera_alt_rounded,
+              size: 34,
+              color: scheme.onSecondary,
+            ),
+          ),
         ),
       ),
     );

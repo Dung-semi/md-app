@@ -97,6 +97,8 @@ class S {
   static const noPhotosYet =
       'Bạn chưa có ảnh nào. Bấm "Chụp ảnh" ở Trang chính';
   static const yourPhoto = 'Ảnh của bạn';
+  static const noPhotoToday =
+      'Chưa có ảnh nào trong 24 giờ.\nBấm nút bên dưới để chụp!';
   static const anonymous = 'Ẩn danh';
   static const anonymousMine = 'Ẩn danh (chỉ bạn thấy là của bạn)';
   static const hiddenByReports = 'Ảnh đang bị ẩn do bị báo cáo';
