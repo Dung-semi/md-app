@@ -69,6 +69,8 @@ begin
 
   -- Phase 4: A comments on their own anonymous post
   a_comment := public.add_comment(anon_post, 'comment by the anonymous author');
+  -- Likes: A likes their own anonymous post
+  perform * from public.set_like(anon_post, true);
 
   -- Phase 4: "Gần bạn" never shows the caller's own posts
   select count(*) into n from public.get_nearby_posts(10.7769, 106.7009, 1000) g
@@ -269,6 +271,35 @@ begin
     passed := passed + 1;
   end;
 
+  -- Likes: B only sees a count and its own state, never who liked
+  for r in select * from public.get_like_state(array[anon_post]) loop
+    select string_agg(k, ',' order by k) into keys from json_object_keys(row_to_json(r)) k;
+    if keys <> 'like_count,liked_by_me,post_id' then
+      raise exception 'ANON TEST FAILED: get_like_state returns unexpected columns: %', keys;
+    end if;
+    if r.like_count <> 1 or r.liked_by_me then
+      raise exception 'ANON TEST FAILED: like state wrong for B (count %, mine %)', r.like_count, r.liked_by_me;
+    end if;
+    if row_to_json(r)::text like '%' || a::text || '%' then
+      raise exception 'ANON TEST FAILED: get_like_state leaks A''s id';
+    end if;
+  end loop;
+  select * into r from public.set_like(anon_post, true);
+  if r.like_count <> 2 or not r.liked_by_me then
+    raise exception 'ANON TEST FAILED: B could not like the post';
+  end if;
+  select * into r from public.set_like(anon_post, false);
+  if r.like_count <> 1 or r.liked_by_me then
+    raise exception 'ANON TEST FAILED: B could not unlike the post';
+  end if;
+  begin
+    select count(*) into n from public.likes;
+    raise exception 'ANON TEST FAILED: B can SELECT public.likes directly';
+  exception when insufficient_privilege then
+    passed := passed + 1;
+  end;
+  passed := passed + 1;
+
   -- Reports: once per person
   if public.report('post', anon_post, 'test') is not true then
     raise exception 'ANON TEST FAILED: first report not accepted';
@@ -374,8 +405,8 @@ begin
   -- 9.4: no Realtime on posts/comments
   select count(*) into n from pg_publication_tables
    where pubname = 'supabase_realtime' and schemaname = 'public'
-     and tablename in ('posts', 'comments');
-  if n <> 0 then raise exception 'ANON TEST FAILED (9.4): Realtime enabled on posts/comments'; end if;
+     and tablename in ('posts', 'comments', 'likes');
+  if n <> 0 then raise exception 'ANON TEST FAILED (9.4): Realtime enabled on posts/comments/likes'; end if;
   passed := passed + 1;
 
   raise exception 'ALL ANONYMITY TESTS PASSED (% checks). All test data rolled back.', passed;

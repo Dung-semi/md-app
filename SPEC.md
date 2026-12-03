@@ -142,7 +142,7 @@ Thanh điều hướng dưới cùng có 4 tab: **Trang chính · Bản đồ ·
 ```
 - Nếu mình có ảnh chụp trong **24 giờ** gần nhất → hiện ảnh đó trên cùng, sau đó là "Gần bạn".
 - Nếu không → vào thẳng phần "Gần bạn".
-- "Gần bạn": ảnh gần vị trí hiện tại, lướt dọc từng ảnh một (kiểu PageView), mỗi ảnh có: ảnh, tên địa điểm, khoảng cách, giờ chụp ("5 phút trước"), chú thích, số bình luận, tên người đăng hoặc "Ẩn danh". Bấm vào ảnh → Chi tiết ảnh (6.5).
+- "Gần bạn": ảnh gần vị trí hiện tại, lướt dọc từng ảnh một (kiểu PageView), mỗi ảnh có: ảnh, tên địa điểm, khoảng cách, giờ chụp ("5 phút trước"), chú thích, số bình luận, nút tim + số tim, tên người đăng hoặc "Ẩn danh". Bấm vào ảnh → Chi tiết ảnh (6.5).
 - Thuật toán "Gần bạn": tìm trong bán kính 1 km; nếu < 10 ảnh thì mở rộng 3 → 10 → 30 → 100 km; trong bán kính tìm được, xếp **mới nhất trước**; tải thêm khi lướt gần cuối (20 ảnh/lần). Không hiện ảnh của chính mình trong "Gần bạn".
 - Chưa cấp quyền vị trí → hiện lời giải thích ngắn và nút "Cho phép vị trí". Mỗi lần lấy được vị trí, **lưu vị trí cuối cùng vào máy** (cho widget dùng).
 - Kéo xuống để làm mới.
@@ -192,6 +192,8 @@ Thanh điều hướng dưới cùng có 4 tab: **Trang chính · Bản đồ ·
 ### 6.5 Chi tiết ảnh
 - Ảnh lớn, tên địa điểm, giờ chụp (tương đối + đầy đủ, ví dụ "2 giờ trước · 14:32 03/12/2026"), chú thích, tên người đăng (bấm vào → Trang cá nhân người đó) hoặc "Ẩn danh" (không bấm được).
 - Danh sách bình luận (cũ → mới), ô viết bình luận (tối đa 500 ký tự).
+- **Tim** (như Instagram): nút ♡ bên dưới ảnh, chạm 2 lần vào ảnh cũng tim (hiện trái tim lớn). Chỉ hiện **số tim** và mình đã tim chưa; **không** có danh sách ai đã tim (để không lộ người đăng ẩn danh).
+- **Tải ảnh về máy**: nút ⬇ lưu ảnh lớn vào thư viện ảnh của điện thoại (thư mục "MD"). Chỉ lưu ra, không có đường chọn ảnh từ thư viện để đăng.
 - Menu "⋯": **Báo cáo** (người khác); **Xóa ảnh** (ảnh của mình, có hỏi xác nhận).
 - Nút "Xem trên bản đồ" → mở tab Bản đồ tại vị trí đó.
 
@@ -269,6 +271,7 @@ Bật extension `postgis`. Tên bảng/cột dưới đây là gợi ý; giữ �
 - **posts**: `id uuid PK`, `user_id uuid FK profiles`, `image_path text`, `thumb_path text`, `caption text (≤200)`, `place_label text (≤80)`, `is_anonymous bool`, `location geography(Point,4326)` + index GIST, `accuracy_m real`, `taken_at timestamptz`, `created_at timestamptz default now()`, `report_count int default 0`, `is_hidden bool default false`.
 - **comments**: `id`, `post_id FK posts ON DELETE CASCADE`, `user_id`, `body text (1–500)`, `created_at`, `report_count`, `is_hidden`.
 - **friendships**: `requester_id`, `addressee_id`, `status ('pending'|'accepted')`, `created_at`; ràng buộc không tự kết bạn; một cặp chỉ một dòng bất kể chiều (unique trên `least(a,b), greatest(a,b)`).
+- **likes**: `post_id FK posts ON DELETE CASCADE`, `user_id`, `created_at`, PK `(post_id, user_id)`. Không cấp quyền bảng; chỉ đọc số tim qua RPC.
 - **messages**: `id`, `sender_id`, `recipient_id`, `body text (1–1000)`, `created_at`, `read_at timestamptz null`. Index trên cặp người + thời gian.
 - **reports**: `id`, `reporter_id`, `target_type ('post'|'comment')`, `target_id`, `reason text`, `created_at`, unique `(reporter_id, target_type, target_id)`.
 - **notifications**: `id`, `user_id` (người nhận), `type`, `ref_id`, `actor_id null`, `created_at`, `read_at`. **Với bình luận trên ảnh ẩn danh**, chỉ chủ ảnh nhận; dữ liệu không chứa gì làm lộ chủ ảnh với người khác.
@@ -292,6 +295,7 @@ Bật extension `postgis`. Tên bảng/cột dưới đây là gợi ý; giữ �
   - `search_users(q)`: tìm theo tiền tố username, trả id, username, display_name, trạng thái quan hệ với mình.
   - Các hàm kết bạn: gửi, chấp nhận, từ chối, hủy.
   - `report(target_type, target_id, reason)`.
+  - `get_like_state(post_ids[])` (số tim + mình đã tim chưa), `set_like(post_id, liked)`. Không có hàm liệt kê người đã tim.
 - **comments**: insert khi `user_id = auth.uid()` (+ giới hạn 100/ngày); xóa khi là người viết **hoặc** là chủ ảnh.
 - **messages**: select khi `auth.uid()` là người gửi hoặc nhận; insert khi `sender_id = auth.uid()` và hai người là bạn bè đã chấp nhận; update chỉ cột `read_at` bởi người nhận.
 - **friendships, notifications, device_tokens**: mỗi người chỉ thấy/sửa dòng của mình.
