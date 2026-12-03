@@ -1,11 +1,12 @@
 # Tiến độ MD
 
-## Đang ở: Giai đoạn 3 — Bản đồ + tìm kiếm (đang làm)
+## Đang ở: Giai đoạn 3 xong — chờ người dùng bảo "Sang Giai đoạn 4"
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- GĐ3: migration map_search đã chạy, kiểm thử ẩn danh PASSED (19 checks). Bản đồ chuyển sang flutter_map, đã sửa lỗi layout (nút Tìm). CHỜ người dùng thử 9 bước trên điện thoại rồi xác nhận.
+- (không có)
 
 ## Đã xong
+- [x] 2026-12-04 — Giai đoạn 3 — Bản đồ + tìm kiếm (người dùng đã thử 9 bước trên điện thoại, đều được): bản đồ vector OpenFreeMap (flutter_map), ghim ảnh tròn + gom cụm, "Xem vị trí" 50 m, "Xem trên bản đồ", nút ◎, tìm kiếm khi bấm Tìm (Nominatim + "Trong MD" bỏ dấu), bộ lọc Bạn bè (rỗng tới GĐ5). Migration `20261205000001_map_search.sql` đã chạy; kiểm thử ẩn danh PASSED (19 checks). Thêm theo yêu cầu: Trang chính đặt nút chụp tròn kiểu Locket dưới ảnh (SPEC 6.2 đã sửa).
 - [x] 2026-12-04 — Giai đoạn 2 — Chụp và đăng ảnh, "Ảnh của tôi" (người dùng đã thử 10 bước trên điện thoại, đều được): camera vuông + flash + đổi camera, chặn GPS kém/giả, thông báo vị trí lần đầu, nén WebP ≤200 KB + thumb 360, bỏ EXIF, lọc NSFW trên máy, Nominatim /reverse, trước khi đăng (chú thích, tên địa điểm sửa được, ẩn danh, chặn >15 phút), upload + create_post, Ảnh của tôi theo tháng có 🔒, chi tiết ảnh + xóa (file Storage mất). Migration `20261204000001_posts_storage.sql` đã chạy; kiểm thử ẩn danh 9.1–9.3 PASSED (14 checks); REST anon bị chặn.
 - [x] 2026-12-03 — Giai đoạn 1 — Khung app + đăng nhập (người dùng đã thử 8 bước trên điện thoại, đều được): Flutter ở gốc repo, `com.dungsemi.md`, theme màu thương hiệu, go_router + 4 tab, đăng ký/đăng nhập/đăng xuất, kiểm tra username trùng, icon + màn hình chờ, README. Migration `20261203000001_profiles_app_config.sql` đã chạy trên Supabase (kiểm tra REST: RPC đúng, app_config đủ, anon không đọc được profiles).
 - [x] 2026-12-03 — Rà SPEC, sửa SPEC theo 8 đề xuất (người dùng đồng ý): publishable/secret key; xóa file qua Storage API + policy SELECT/DELETE chỉ cho chủ file; xác minh nhà phát triển Android ở GĐ9; package name riêng chốt ở GĐ1; dự án ngoài OneDrive; hạn mức Supabase mới; PostGIS bật bằng migration; ghi chú gói maplibre và nsfw.
