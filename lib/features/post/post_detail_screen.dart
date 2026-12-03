@@ -121,6 +121,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
   }
 
   Future<void> _commentMenu(Comment c) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -165,6 +166,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
   // ---------------------------------------------------------------------------
 
   Future<void> _report(String type, String id) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
@@ -203,6 +205,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
   }
 
   Future<void> _deletePost() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final ok = await _confirm(
       title: S.deletePhoto,
       body: S.deletePhotoConfirm,
@@ -242,6 +245,9 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
         FilledButton(
           style: FilledButton.styleFrom(
             minimumSize: const Size(88, 44),
+            foregroundColor: destructive
+                ? Theme.of(ctx).colorScheme.onError
+                : null,
             backgroundColor: destructive
                 ? Theme.of(ctx).colorScheme.error
                 : null,
