@@ -24,7 +24,9 @@ class Validators {
   }
 
   static String? password(String? input) {
-    return (input ?? '').length >= passwordMinLength ? null : S.passwordTooShort;
+    return (input ?? '').length >= passwordMinLength
+        ? null
+        : S.passwordTooShort;
   }
 
   static String? displayName(String? input) {

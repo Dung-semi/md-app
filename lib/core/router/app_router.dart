@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers.dart';
 import '../../features/auth/login_screen.dart';
+import '../../features/camera/camera_screen.dart';
 import '../../features/auth/signup_screen.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/map/map_screen.dart';
+import '../../features/post/post_detail_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/shell/main_shell.dart';
 
@@ -21,6 +23,9 @@ class Routes {
   static const map = '/map';
   static const chat = '/chat';
   static const me = '/me';
+  static const camera = '/camera';
+  static const post = '/post/:id';
+  static String postPath(String id) => '/post/$id';
 }
 
 /// Notifies go_router to re-run redirects when auth state changes.
@@ -55,21 +60,39 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
       GoRoute(path: Routes.signup, builder: (_, _) => const SignupScreen()),
+      // Full-screen routes above the tab bar.
+      GoRoute(path: Routes.camera, builder: (_, _) => const CameraScreen()),
+      GoRoute(
+        path: Routes.post,
+        builder: (_, state) =>
+            PostDetailScreen(postId: state.pathParameters['id']!),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.map, builder: (_, _) => const MapScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.chat, builder: (_, _) => const ChatScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.me, builder: (_, _) => const ProfileScreen()),
-          ]),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: Routes.map, builder: (_, _) => const MapScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: Routes.chat, builder: (_, _) => const ChatScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.me,
+                builder: (_, _) => const ProfileScreen(),
+              ),
+            ],
+          ),
         ],
       ),
     ],

@@ -20,8 +20,8 @@ class PostRules {
 
   /// WebP qualities to try, from best to worst, until the file is small enough.
   static List<int> qualitySteps() => [
-        for (var q = fullStartQuality; q >= fullMinQuality; q -= 10) q,
-      ];
+    for (var q = fullStartQuality; q >= fullMinQuality; q -= 10) q,
+  ];
 }
 
 /// Whether the shutter may be pressed for the current GPS fix.

@@ -68,11 +68,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     final seq = ++_checkSeq;
     setState(() => _usernameState = _UsernameState.checking);
     try {
-      final ok =
-          await ref.read(authRepositoryProvider).isUsernameAvailable(value);
+      final ok = await ref
+          .read(authRepositoryProvider)
+          .isUsernameAvailable(value);
       if (!mounted || seq != _checkSeq) return;
-      setState(() => _usernameState =
-          ok ? _UsernameState.available : _UsernameState.taken);
+      setState(
+        () => _usernameState = ok
+            ? _UsernameState.available
+            : _UsernameState.taken,
+      );
     } on AppException {
       if (mounted && seq == _checkSeq) {
         setState(() => _usernameState = _UsernameState.idle);
@@ -88,7 +92,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       _error = null;
     });
     try {
-      await ref.read(authRepositoryProvider).signUp(
+      await ref
+          .read(authRepositoryProvider)
+          .signUp(
             email: _email.text,
             password: _password.text,
             username: _username.text,
@@ -114,9 +120,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         return const Padding(
           padding: EdgeInsets.all(14),
           child: SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2)),
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
         );
       case _UsernameState.available:
         return const Icon(Icons.check_circle, color: Colors.green);
@@ -128,10 +135,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   }
 
   String? _usernameHelper() => switch (_usernameState) {
-        _UsernameState.checking => S.checkingUsername,
-        _UsernameState.available => S.usernameAvailable,
-        _ => S.usernameHint,
-      };
+    _UsernameState.checking => S.checkingUsername,
+    _UsernameState.available => S.usernameAvailable,
+    _ => S.usernameHint,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +165,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   labelText: S.password,
                   suffixIcon: IconButton(
                     icon: Icon(
-                        _obscure ? Icons.visibility : Icons.visibility_off),
+                      _obscure ? Icons.visibility : Icons.visibility_off,
+                    ),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),

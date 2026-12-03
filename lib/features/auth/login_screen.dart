@@ -73,7 +73,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   labelText: S.password,
                   suffixIcon: IconButton(
                     icon: Icon(
-                        _obscure ? Icons.visibility : Icons.visibility_off),
+                      _obscure ? Icons.visibility : Icons.visibility_off,
+                    ),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),

@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'app_config_repository.dart';
 import 'auth_repository.dart';
+import 'geocoder.dart';
+import 'post_repository.dart';
 import 'profile_repository.dart';
 
 final supabaseClientProvider = Provider<SupabaseClient>(
@@ -16,6 +19,10 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
   (ref) => ProfileRepository(ref.watch(supabaseClientProvider)),
 );
 
+final postRepositoryProvider = Provider<PostRepository>(
+  (ref) => PostRepository(ref.watch(supabaseClientProvider)),
+);
+
 /// Emits whenever the user signs in or out.
 final authStateProvider = StreamProvider<AuthState>(
   (ref) => ref.watch(authRepositoryProvider).authStateChanges,
@@ -26,3 +33,24 @@ final myProfileProvider = FutureProvider<Profile?>((ref) async {
   ref.watch(authStateProvider);
   return ref.watch(profileRepositoryProvider).getMyProfile();
 });
+
+/// Server-side settings (loaded once, defaults if offline).
+final appConfigProvider = FutureProvider<AppConfig>(
+  (ref) => AppConfigRepository(ref.watch(supabaseClientProvider)).load(),
+);
+
+final geocoderProvider = FutureProvider<Geocoder>((ref) async {
+  final cfg = await ref.watch(appConfigProvider.future);
+  return Geocoder(baseUrl: cfg.geocoderBaseUrl);
+});
+
+/// "Ảnh của tôi" (first page). Invalidate after posting or deleting.
+final myPostsProvider = FutureProvider<List<MyPost>>((ref) async {
+  ref.watch(authStateProvider);
+  return ref.watch(postRepositoryProvider).myPosts();
+});
+
+final postDetailProvider = FutureProvider.autoDispose
+    .family<PostDetail?, String>(
+      (ref, id) => ref.watch(postRepositoryProvider).getPost(id),
+    );

@@ -41,16 +41,77 @@ class S {
   static const errWrongCredentials = 'Sai email hoặc mật khẩu';
   static const errWeakPassword = 'Mật khẩu quá yếu, hãy chọn mật khẩu khác';
   static const errNetwork = 'Không kết nối được. Kiểm tra mạng rồi thử lại';
-  static const errTooManyRequests = 'Thử quá nhiều lần, đợi một lát rồi thử lại';
+  static const errTooManyRequests =
+      'Thử quá nhiều lần, đợi một lát rồi thử lại';
   static const errSignupFailed =
       'Không tạo được tài khoản. Có thể tên người dùng đã có người dùng';
   static const errUnknown = 'Có lỗi xảy ra, thử lại sau';
   static const errNotConfigured =
       'Thiếu cấu hình Supabase. Chạy app với --dart-define-from-file=env.json';
 
+  // Camera
+  static const takePhoto = 'CHỤP ẢNH';
+  static const gpsWaiting = 'Đang lấy vị trí…';
+  static const gpsNoPermission = 'Cần quyền vị trí để chụp';
+  static const gpsServiceOff = 'Hãy bật vị trí (GPS) trên điện thoại';
+  static const gpsMocked = 'Không thể dùng vị trí giả';
+  static String gpsInaccurate(int acc, int max) =>
+      'Vị trí chưa đủ chính xác (±$acc m, cần ≤ $max m). Ra chỗ thoáng hơn';
+  static String gpsOk(int acc) => '±$acc m';
+  static const allowLocation = 'Cho phép vị trí';
+  static const openSettings = 'Mở cài đặt';
+  static const cameraNoPermission = 'Cần quyền camera để chụp ảnh';
+  static const cameraError = 'Không mở được camera';
+  static const locationNoticeTitle = 'Lưu ý về vị trí';
+  static const locationNotice =
+      'Ảnh của bạn sẽ hiện công khai đúng vị trí chụp. Cân nhắc trước khi chụp ở nhà mình.';
+  static const understood = 'Đã hiểu';
+  static const processing = 'Đang xử lý ảnh…';
+  static const nsfwBlocked =
+      'Ảnh có thể chứa nội dung nhạy cảm nên không thể đăng.';
+  static const imageProcessFailed = 'Không xử lý được ảnh, hãy chụp lại';
+
+  // Compose
+  static const beforePost = 'Trước khi đăng';
+  static const captionHint = 'Chú thích…';
+  static const placeLabel = 'Tên địa điểm';
+  static const placeLabelEmpty = 'Hãy nhập tên địa điểm';
+  static const postAnonymous = 'Đăng ẩn danh';
+  static const postAnonymousHint =
+      'Không ai biết ảnh này của bạn, kể cả bạn bè';
+  static const post = 'ĐĂNG';
+  static const posting = 'Đang đăng…';
+  static const posted = 'Đã đăng ảnh';
+  static const photoTooOld =
+      'Ảnh đã chụp hơn 15 phút trước. Hãy chụp lại ảnh mới';
+  static const retake = 'Chụp lại';
+  static const discardTitle = 'Bỏ ảnh này?';
+  static const discard = 'Bỏ';
+  static const errDailyLimit = 'Bạn đã đăng 30 ảnh hôm nay. Mai đăng tiếp nhé';
+  static const errBanned = 'Tài khoản đã bị khóa';
+  static const errGpsInaccurate = 'Vị trí không đủ chính xác, hãy chụp lại';
+  static const errUploadFailed = 'Tải ảnh lên thất bại, thử lại';
+
+  // Posts
+  static const myPhotos = 'Ảnh của tôi';
+  static const noPhotosYet =
+      'Bạn chưa có ảnh nào. Bấm "Chụp ảnh" ở Trang chính';
+  static const yourPhoto = 'Ảnh của bạn';
+  static const anonymous = 'Ẩn danh';
+  static const anonymousMine = 'Ẩn danh (chỉ bạn thấy là của bạn)';
+  static const hiddenByReports = 'Ảnh đang bị ẩn do bị báo cáo';
+  static const deletePhoto = 'Xóa ảnh';
+  static const deletePhotoConfirm =
+      'Xóa ảnh này? Ảnh sẽ bị xóa vĩnh viễn, không khôi phục được.';
+  static const delete = 'Xóa';
+  static const deleted = 'Đã xóa ảnh';
+  static const postNotFound = 'Ảnh không còn nữa';
+  static const loadMore = 'Tải thêm';
+  static const retry = 'Thử lại';
+
   // Placeholders for later phases
   static const comingSoon = 'Sắp có';
-  static const homeComingSoon = 'Chụp ảnh và "Gần bạn" sẽ có ở Giai đoạn 2–4.';
+  static const homeComingSoon = '"Gần bạn" sẽ có ở Giai đoạn 4.';
   static const mapComingSoon = 'Bản đồ ảnh sẽ có ở Giai đoạn 3.';
   static const chatComingSoon = 'Nhắn tin sẽ có ở Giai đoạn 6.';
 

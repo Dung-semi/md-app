@@ -61,8 +61,10 @@ class AuthError extends StatelessWidget {
             Icon(Icons.error_outline, color: scheme.onErrorContainer),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(message,
-                  style: TextStyle(color: scheme.onErrorContainer)),
+              child: Text(
+                message,
+                style: TextStyle(color: scheme.onErrorContainer),
+              ),
             ),
           ],
         ),
@@ -75,8 +77,8 @@ class ButtonSpinner extends StatelessWidget {
   const ButtonSpinner({super.key});
   @override
   Widget build(BuildContext context) => const SizedBox(
-        width: 22,
-        height: 22,
-        child: CircularProgressIndicator(strokeWidth: 2.5),
-      );
+    width: 22,
+    height: 22,
+    child: CircularProgressIndicator(strokeWidth: 2.5),
+  );
 }

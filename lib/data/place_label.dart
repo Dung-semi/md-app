@@ -13,12 +13,19 @@ String buildPlaceLabel(Map<String, dynamic>? json, double lat, double lng) {
     return null;
   }
 
-  final name = (json['name'] is String && (json['name'] as String).trim().isNotEmpty)
+  final name =
+      (json['name'] is String && (json['name'] as String).trim().isNotEmpty)
       ? (json['name'] as String).trim()
       : null;
   final road = pick(['road', 'pedestrian', 'footway']);
   final house = pick(['house_number']);
-  final ward = pick(['quarter', 'suburb', 'neighbourhood', 'village', 'hamlet']);
+  final ward = pick([
+    'quarter',
+    'suburb',
+    'neighbourhood',
+    'village',
+    'hamlet',
+  ]);
   final district = pick(['city_district', 'district', 'county', 'town']);
   final city = pick(['city', 'state', 'province']);
 
