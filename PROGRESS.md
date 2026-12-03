@@ -3,7 +3,7 @@
 ## Đang ở: Giai đoạn 2 — Chụp và đăng ảnh, "Ảnh của tôi" (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- GĐ2: code app đã xong và đã cài lên điện thoại (commit dee9690 + sửa Gradle). CHỜ người dùng: (1) chạy `supabase/migrations/20261204000001_posts_storage.sql` trong SQL Editor, (2) chạy `supabase/tests/anonymity_test.sql` (phải ra hộp đỏ "ALL ANONYMITY TESTS PASSED"), (3) thử trên điện thoại theo danh sách bước. Sau đó: kiểm tra REST (anon bị chặn get_post/posts), kiểm tra file Storage mất khi xóa, đánh dấu GĐ2 xong, push.
+- GĐ2: code xong, đã cài lên điện thoại. Migration posts ĐÃ chạy; kiểm thử ẩn danh PASSED (14 checks); REST với publishable key: posts/get_post/get_my_posts đều 42501, list Storage trả []. CHỜ người dùng thử trên điện thoại (10 bước), rồi đánh dấu xong + push.
 
 ## Đã xong
 - [x] 2026-12-03 — Giai đoạn 1 — Khung app + đăng nhập (người dùng đã thử 8 bước trên điện thoại, đều được): Flutter ở gốc repo, `com.dungsemi.md`, theme màu thương hiệu, go_router + 4 tab, đăng ký/đăng nhập/đăng xuất, kiểm tra username trùng, icon + màn hình chờ, README. Migration `20261203000001_profiles_app_config.sql` đã chạy trên Supabase (kiểm tra REST: RPC đúng, app_config đủ, anon không đọc được profiles).
