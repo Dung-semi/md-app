@@ -3,7 +3,7 @@
 ## Đang ở: Giai đoạn 5 — Bạn bè (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- GĐ5: bắt đầu — viết migration friendships.
+- GĐ5: code app + migration `20261208000001_friends.sql` đã xong, đã commit (80f3a0f) và cài lên điện thoại. Bước tiếp: người dùng chạy migration friends + `anonymity_test.sql` (mong đợi PASSED 40 checks) → Claude tự kiểm tra kết bạn bằng tài khoản thử `mdtest_b` (gửi lời mời, chấp nhận trên điện thoại, xem bản đồ/lưới ảnh bạn bè, lọc bạn bè trên bản đồ, người lạ chỉ thấy tên) → cập nhật PROGRESS, xin đóng GĐ5.
 
 ## Đã xong
 - [x] 2026-12-04 — Giai đoạn 4 — Trang chính, bình luận, báo cáo (người dùng nhờ Claude tự kiểm tra và đã đồng ý đóng): "Gần bạn" PageView dọc + bán kính mở rộng, bình luận (viết/xóa, 100/ngày), báo cáo (3 người → ẩn), khóa tài khoản, thêm theo yêu cầu: tim + chạm 2 lần + tải ảnh về máy. Migrations `20261206000001_nearby_comments_reports.sql`, `20261207000001_likes.sql` đã chạy; kiểm thử ẩn danh PASSED (35 checks). Kiểm tra đầu-cuối bằng tài khoản thử `mdtest_b` qua API + trên điện thoại; dữ liệu thử đã xóa (tài khoản còn).
