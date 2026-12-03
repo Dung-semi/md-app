@@ -9,7 +9,12 @@ import '../../data/providers.dart';
 
 /// Like state shared by every screen (feed, detail), keyed by post id.
 class LikesNotifier extends Notifier<Map<String, LikeState>> {
-  final _pending = <String, bool>{};
+  /// Bumped on every tap, so a slower, older server answer (a load that
+  /// started before the tap) never overwrites what the user just did.
+  final _version = <String, int>{};
+
+  /// Taps on one post are sent to the server one after another, in order.
+  final _queue = <String, Future<void>>{};
 
   @override
   Map<String, LikeState> build() {
@@ -19,11 +24,16 @@ class LikesNotifier extends Notifier<Map<String, LikeState>> {
 
   Future<void> load(List<String> ids) async {
     if (ids.isEmpty) return;
+    final started = {for (final id in ids) id: _version[id] ?? 0};
     try {
       final fresh = await ref.read(postRepositoryProvider).likeStates(ids);
-      state = {...state, ...fresh};
+      state = {
+        ...state,
+        for (final e in fresh.entries)
+          if ((_version[e.key] ?? 0) == started[e.key]) e.key: e.value,
+      };
     } on AppException {
-      // Hearts just stay hidden until the next load.
+      // Hearts just stay as they are until the next load.
     }
   }
 
@@ -31,23 +41,24 @@ class LikesNotifier extends Notifier<Map<String, LikeState>> {
   /// on error. Returns the error message, if any.
   Future<String?> setLiked(String id, bool liked) async {
     final before = state[id] ?? const LikeState(count: 0, likedByMe: false);
-    if (before.likedByMe == liked && !_pending.containsKey(id)) return null;
+    if (before.likedByMe == liked) return null;
+    final v = (_version[id] ?? 0) + 1;
+    _version[id] = v;
     state = {...state, id: before.toggled(liked)};
-    _pending[id] = liked;
-    try {
-      final s = await ref.read(postRepositoryProvider).setLike(id, liked);
-      if (_pending[id] == liked) {
-        _pending.remove(id);
-        state = {...state, id: s};
+
+    String? error;
+    final job = (_queue[id] ?? Future.value()).then((_) async {
+      try {
+        final s = await ref.read(postRepositoryProvider).setLike(id, liked);
+        if (_version[id] == v) state = {...state, id: s};
+      } on AppException catch (e) {
+        error = e.message;
+        if (_version[id] == v) state = {...state, id: before};
       }
-      return null;
-    } on AppException catch (e) {
-      if (_pending[id] == liked) {
-        _pending.remove(id);
-        state = {...state, id: before};
-      }
-      return e.message;
-    }
+    });
+    _queue[id] = job;
+    await job;
+    return error;
   }
 }
 
