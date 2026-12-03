@@ -7,7 +7,10 @@
 - Bước A XONG (Claude tự cài): Git 2.56.1; Flutter 3.50.1 stable ở `C:\dev\flutter`; Android Studio 2026.2.2 (JBR = JDK 25, `JAVA_HOME` + `flutter config --jdk-dir` trỏ vào đó); Android SDK ở `%LOCALAPPDATA%\Android\Sdk` (cmdline-tools 24, platform-tools 37.0.3, build-tools 37.0.0, platforms android-36 và android-37.2). `ANDROID_HOME` và platform-tools đã vào PATH người dùng. `flutter doctor`: Android ✅ (Visual Studio ❌ không cần).
 - Lưu ý: Google đã thay `sdkmanager` bằng CLI mới `android sdk ...` (trong `cmdline-tools\latest\bin\android.exe`); license không cần chấp nhận riêng nữa.
 - Đã `git init -b main` + `.gitignore` (chặn env.json, google-services.json, keystore, key.properties, service account).
-- Tiếp theo: bước B (Gỡ lỗi USB, `flutter devices` thấy máy, chạy app mẫu), C (Supabase), D (GitHub).
+- Bước B XONG phía máy tính: điện thoại Samsung Galaxy A05s (SM-A057F, Android 15, id `R7AWA08T43D`) đã nhận qua adb. App mẫu `C:\dev\hello_md` (ngoài repo, xóa được) build + cài + mở được. Chờ người dùng xác nhận thấy app trên màn hình.
+- Lỗi đã gặp: Gradle (AGP) tự cài NDK thất bại vì `sdkmanager` cũ đã bị thay. Đã cài tay `ndk/28.2.13676358` và `build-tools/36.0.0` bằng `android sdk install`. Nếu sau này báo thiếu gói SDK khác (cmake, platform…) → cài tay bằng `"%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\bin\android.exe" sdk install <gói>`. CLI này đôi khi báo "Failed to connect to remote repository": chạy lại là được.
+- Ảnh chụp `adb exec-out screencap` của app Flutter trên máy này ra màu đen → kiểm tra màn hình bằng `dumpsys activity` hoặc nhờ người dùng nhìn.
+- Tiếp theo: bước C (Supabase) và D (GitHub), người dùng đang làm; sau đó tạo `env.json` (không commit) và `env.example.json`, đổi git email sang noreply, thêm remote.
 - Trước khi push lên GitHub công khai: cân nhắc đổi git email sang địa chỉ noreply của GitHub để không lộ Gmail trong commit.
 
 ## Đã xong
