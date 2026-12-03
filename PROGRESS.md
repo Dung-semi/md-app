@@ -3,7 +3,7 @@
 ## Đang ở: Giai đoạn 3 — Bản đồ + tìm kiếm (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- GĐ3: code xong (commit c87e106), APK đã build. CHỜ người dùng: chạy `supabase/migrations/20261205000001_map_search.sql`, chạy lại `supabase/tests/anonymity_test.sql` (giờ là 19 checks), cắm lại điện thoại để cài APK (`adb install -r build/app/outputs/flutter-apk/app-debug.apk`), rồi thử theo "Xong khi".
+- GĐ3: migration map_search đã chạy, kiểm thử ẩn danh PASSED (19 checks). Bản đồ chuyển sang flutter_map, đã sửa lỗi layout (nút Tìm). CHỜ người dùng thử 9 bước trên điện thoại rồi xác nhận.
 
 ## Đã xong
 - [x] 2026-12-04 — Giai đoạn 2 — Chụp và đăng ảnh, "Ảnh của tôi" (người dùng đã thử 10 bước trên điện thoại, đều được): camera vuông + flash + đổi camera, chặn GPS kém/giả, thông báo vị trí lần đầu, nén WebP ≤200 KB + thumb 360, bỏ EXIF, lọc NSFW trên máy, Nominatim /reverse, trước khi đăng (chú thích, tên địa điểm sửa được, ẩn danh, chặn >15 phút), upload + create_post, Ảnh của tôi theo tháng có 🔒, chi tiết ảnh + xóa (file Storage mất). Migration `20261204000001_posts_storage.sql` đã chạy; kiểm thử ẩn danh 9.1–9.3 PASSED (14 checks); REST anon bị chặn.
@@ -19,7 +19,7 @@
   - Git: email repo = `184264259+Dung-semi@users.noreply.github.com` (đã viết lại các commit cũ trước khi push). Remote: `https://github.com/Dung-semi/md-app.git` (công khai).
 
 ## Quyết định kỹ thuật
-- 2026-12-04 (GĐ3): bản đồ dùng `maplibre_gl` 0.28 (ổn định, gom cụm qua GeoJSON source `cluster: true`) thay vì `maplibre` 0.4 (mới ra, rủi ro). Ghim = chấm cam, cụm = tròn xanh có số; bấm cụm zoom +2, bấm ghim mở "Xem vị trí" 50 m. Tìm kiếm: `search_place_labels` bỏ dấu bằng `unaccent` (hàm `_fold`) + Nominatim `/search` (countrycodes=vn, limit 10) chỉ khi bấm Tìm. Bộ lọc "Bạn bè" trả rỗng tới GĐ5.
+- 2026-12-04 (GĐ3): bản đồ dùng `flutter_map` 7 + `vector_map_tiles` 8 (vẽ style OpenFreeMap liberty bằng Flutter, không platform view) + `flutter_map_marker_cluster` 1.4. Bỏ `maplibre_gl` (platform view đứng hình, khó gỡ lỗi trên A05s). `vector_map_tiles` 8 bắt buộc flutter_map ^7 (bản 10 còn beta). Ghim = ảnh thumb tròn, cụm = tròn xanh có số; bấm cụm zoom vào vùng, bấm ghim mở "Xem vị trí" 50 m. Tìm kiếm: `search_place_labels` bỏ dấu bằng `unaccent` (hàm `_fold`) + Nominatim `/search` (countrycodes=vn, limit 10) chỉ khi bấm Tìm. Bộ lọc "Bạn bè" trả rỗng tới GĐ5.
 - 2026-12-03 (GĐ2): camera 0.12 (khung vuông = cắt giữa), geolocator 14 (`isMocked`, chỉ quyền khi dùng app), xử lý ảnh: flutter_image_compress giải mã + xoay theo EXIF → gói `image` cắt vuông 1080/360 (isolate) → WebP q75→35 tới khi ≤200 KB, thumb q70; EXIF bị bỏ. NSFW: nsfw_detector_flutter `NsfwDetector.load(threshold)` + `detectNSFWFromBytes` trên ảnh 360; lỗi mô hình thì cho qua (còn báo cáo). Nominatim: 1 lần `/reverse` mỗi ảnh lúc đăng, hàng đợi ≥1,1 s, cache, User-Agent `MDApp/1.0.0 (https://github.com/Dung-semi/md-app)`. Tên file Storage: `full/<uuid>.webp` + `thumb/<uuid>.webp` cùng uuid. Xóa ảnh: RPC `delete_post` trả đường dẫn → app xóa qua Storage API.
 - 2026-12-03: Flutter đặt ở gốc repo; package `com.dungsemi.md`; minSdk 26. Flutter 3.50 tách Material sang gói `material_ui` → import `package:material_ui/material_ui.dart`.
 - 2026-12-03: Riverpod 3 + go_router 18 (redirect theo phiên đăng nhập, StatefulShellRoute cho 4 tab). Profile tạo bằng trigger `handle_new_user` đọc `username` từ metadata lúc đăng ký; app kiểm tra trùng trước bằng RPC `is_username_available`.
@@ -32,6 +32,8 @@
 
 ## Lỗi đã biết / mẹo môi trường
 - Gradle (AGP) tự cài gói SDK hay thất bại vì `sdkmanager` cũ đã bị Google thay bằng CLI `android`. Thiếu gói nào → cài tay: `"%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\bin\android.exe" sdk install <gói>` (vd `ndk/28.2.13676358`, `build-tools/36.0.0`). CLI đôi khi báo "Failed to connect to remote repository": chạy lại.
-- Ảnh `adb exec-out screencap` của app Flutter trên máy này ra màu đen → kiểm tra bằng `adb shell dumpsys activity activities | grep topResumedActivity` hoặc nhờ người dùng nhìn.
+- `adb exec-out screencap` chạy được khi Impeller bật (mặc định); chỉ ra đen nếu tắt Impeller (Skia).
 - Plugin `tflite_flutter` (dùng bởi nsfw_detector_flutter) build lỗi "Inconsistent JVM Target" (Java 11 vs Kotlin 25) → `android/build.gradle.kts` ép Kotlin jvmTarget theo Java của từng plugin.
-- Bản đồ trên Galaxy A05s (Adreno 610, Impeller chạy OpenGLES): chế độ mặc định (SurfaceView trong virtual display) làm bản đồ đứng hình, không nhận chạm; TextureView/Hybrid Composition thì bản đồ chạy nhưng widget Flutter đè lên (ô tìm kiếm, nút ◎) biến mất. Thử: tắt Impeller (`EnableImpeller=false` trong manifest, Flutter báo "opt-out deprecated") + `AndroidMapView(surface: textureView)`. Khi tắt Impeller, `adb screencap` ra đen → phải nhờ người dùng nhìn.
+- Lỗi "bản đồ đứng hình, mất ô tìm kiếm" (GĐ3) KHÔNG phải do Impeller/MapLibre: theme đặt `FilledButton` `minimumSize: Size.fromHeight(52)` (rộng vô hạn) → nút đó nằm trong `Row` làm hỏng layout cả lớp phủ (Stack `size: MISSING`). Sửa: nút trong Row phải tự đặt `minimumSize` hữu hạn. Impeller đã bật lại.
+- Gỡ lỗi layout khi log không báo gì: `adb forward tcp:PORT tcp:PORT` (cổng VM service lấy trong `adb logcat -s flutter`), rồi gọi `ext.flutter.debugDumpRenderTree` qua websocket để xem cây render.
+- `vector_map_tiles` in nhiều "Unhandled Exception: Cancelled" khi kéo bản đồ (hủy tải tile) — vô hại.
