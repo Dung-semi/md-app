@@ -47,8 +47,10 @@ dependencies:
   http: ^1.6.0
   shared_preferences: ^2.5.6
   cached_network_image: ^4.1.1
-  maplibre_gl: ^0.28.1
-
+  flutter_map: ^7.0.2
+  vector_map_tiles: ^8.0.0
+  flutter_map_marker_cluster: ^1.4.0
+  latlong2: ^0.9.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,23 +1,33 @@
 import 'dart:async';
-import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
-import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vector_map_tiles/vector_map_tiles.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/strings.dart';
+import '../../core/theme/app_theme.dart';
 import '../../data/auth_repository.dart';
 import '../../data/local_store.dart';
 import '../../data/post_repository.dart';
 import '../../data/providers.dart';
 import 'map_focus.dart';
 
-/// Tab Bản đồ (SPEC 6.4): clustered pins, search, my location.
+/// Map style (OpenFreeMap vector tiles), loaded once per app run.
+final mapStyleProvider = FutureProvider<Style>((ref) async {
+  final cfg = await ref.watch(appConfigProvider.future);
+  return StyleReader(uri: cfg.mapStyleUrl).read();
+});
+
+/// Tab Bản đồ (SPEC 6.4). Pure-Flutter map (flutter_map + vector tiles):
+/// MapLibre's Android platform view froze or hid our widgets on the test
+/// phone, so no platform view is used here.
 class MapScreen extends ConsumerStatefulWidget {
   const MapScreen({super.key});
 
@@ -26,19 +36,15 @@ class MapScreen extends ConsumerStatefulWidget {
 }
 
 class _MapScreenState extends ConsumerState<MapScreen> {
-  static const _source = 'posts';
-  static const _clusterLayer = 'clusters';
-  static const _countLayer = 'cluster-count';
-  static const _pinLayer = 'pins';
-
-  MapLibreMapController? _map;
-  bool _styleReady = false;
-  CameraPosition? _initialCamera;
-  bool _hasLocPerm = false;
+  final _map = MapController();
+  bool _mapReady = false;
+  LatLng? _initialCenter;
+  double _initialZoom = 12;
+  LatLng? _me;
   bool _friendsOnly = false;
   Timer? _debounce;
   int _loadSeq = 0;
-  Map<String, MapPin> _pins = {};
+  List<MapPin> _pins = const [];
   MapFocus? _pendingFocus;
   bool _lastLoadFailed = false;
 
@@ -58,7 +64,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     _debounce?.cancel();
     _searchCtrl.dispose();
     _searchFocus.dispose();
-    _map?.onFeatureTapped.remove(_onFeatureTap);
+    _map.dispose();
     super.dispose();
   }
 
@@ -67,28 +73,26 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final last = await LocalStore.lastLocation();
     if (!mounted) return;
     setState(() {
-      _initialCamera = last != null
-          ? CameraPosition(target: LatLng(last.lat, last.lng), zoom: 14)
-          : const CameraPosition(
-              target: LatLng(defaultMapLat, defaultMapLng),
-              zoom: 12,
-            );
+      if (last != null) {
+        _initialCenter = LatLng(last.lat, last.lng);
+        _initialZoom = 14;
+      } else {
+        _initialCenter = const LatLng(defaultMapLat, defaultMapLng);
+        _initialZoom = 12;
+      }
     });
     var perm = await Geolocator.checkPermission();
     if (perm == LocationPermission.denied) {
       perm = await Geolocator.requestPermission();
     }
-    if (!mounted) return;
-    final granted =
-        perm == LocationPermission.whileInUse ||
-        perm == LocationPermission.always;
-    setState(() => _hasLocPerm = granted);
-    if (granted && _pendingFocus == null) {
-      final pos = await _currentPosition();
-      if (pos != null && mounted && _pendingFocus == null) {
-        _moveTo(pos.latitude, pos.longitude, 15);
-      }
+    if (perm != LocationPermission.whileInUse &&
+        perm != LocationPermission.always) {
+      return;
     }
+    final pos = await _currentPosition();
+    if (pos == null || !mounted) return;
+    setState(() => _me = LatLng(pos.latitude, pos.longitude));
+    if (_pendingFocus == null) _moveTo(pos.latitude, pos.longitude, 15);
   }
 
   Future<Position?> _currentPosition() async {
@@ -103,81 +107,16 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       LocalStore.saveLastLocation(pos.latitude, pos.longitude);
       return pos;
     } catch (_) {
-      return Geolocator.getLastKnownPosition().catchError((_) => null);
+      try {
+        return await Geolocator.getLastKnownPosition();
+      } catch (_) {
+        return null;
+      }
     }
   }
 
-  void _onMapCreated(MapLibreMapController c) {
-    _map = c;
-    c.onFeatureTapped.add(_onFeatureTap);
-  }
-
-  Future<void> _onStyleLoaded() async {
-    final c = _map;
-    if (c == null) return;
-    try {
-      await c.addSource(
-        _source,
-        const GeojsonSourceProperties(
-          data: {'type': 'FeatureCollection', 'features': []},
-          cluster: true,
-          clusterRadius: 50,
-          clusterMaxZoom: 16,
-        ),
-      );
-      await c.addCircleLayer(
-        _source,
-        _clusterLayer,
-        const CircleLayerProperties(
-          circleColor: '#2F6BFF',
-          circleRadius: [
-            'step',
-            ['get', 'point_count'],
-            18,
-            10,
-            22,
-            50,
-            28,
-          ],
-          circleStrokeColor: '#FFFFFF',
-          circleStrokeWidth: 2,
-          circleOpacity: 0.92,
-        ),
-        filter: ['has', 'point_count'],
-      );
-      await c.addSymbolLayer(
-        _source,
-        _countLayer,
-        const SymbolLayerProperties(
-          textField: ['get', 'point_count_abbreviated'],
-          textFont: ['Noto Sans Bold'],
-          textSize: 13,
-          textColor: '#FFFFFF',
-          textAllowOverlap: true,
-          textIgnorePlacement: true,
-        ),
-        filter: ['has', 'point_count'],
-        enableInteraction: false,
-      );
-      await c.addCircleLayer(
-        _source,
-        _pinLayer,
-        const CircleLayerProperties(
-          circleColor: '#FF8A3D',
-          circleRadius: 9,
-          circleStrokeColor: '#FFFFFF',
-          circleStrokeWidth: 2.5,
-        ),
-        filter: [
-          '!',
-          ['has', 'point_count'],
-        ],
-      );
-      _styleReady = true;
-    } catch (_) {
-      // Layers already exist (style reloaded) — keep going.
-      _styleReady = true;
-    }
+  void _onMapReady() {
+    _mapReady = true;
     final f = _pendingFocus;
     if (f != null) {
       _pendingFocus = null;
@@ -186,94 +125,46 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     _loadPins();
   }
 
+  void _moveTo(double lat, double lng, double zoom) {
+    if (!_mapReady) {
+      _pendingFocus = MapFocus(lat, lng, zoom: zoom);
+      return;
+    }
+    _map.move(LatLng(lat, lng), zoom);
+    _scheduleLoad();
+  }
+
   // ---------------------------------------------------------------- pins
   void _scheduleLoad() {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), _loadPins);
+    _debounce = Timer(const Duration(milliseconds: 400), _loadPins);
   }
 
   Future<void> _loadPins() async {
-    final c = _map;
-    if (c == null || !_styleReady) return;
+    if (!_mapReady) return;
     final seq = ++_loadSeq;
+    final b = _map.camera.visibleBounds;
     try {
-      final b = await c.getVisibleRegion();
       final pins = await ref
           .read(postRepositoryProvider)
           .postsInBbox(
-            minLat: b.southwest.latitude,
-            minLng: b.southwest.longitude,
-            maxLat: b.northeast.latitude,
-            maxLng: b.northeast.longitude,
+            minLat: b.south,
+            minLng: b.west,
+            maxLat: b.north,
+            maxLng: b.east,
             friendsOnly: _friendsOnly,
           );
       if (seq != _loadSeq || !mounted) return;
-      _pins = {for (final p in pins) p.id: p};
-      await c.setGeoJsonSource(_source, {
-        'type': 'FeatureCollection',
-        'features': [
-          for (final p in pins)
-            {
-              'type': 'Feature',
-              'id': p.id,
-              'properties': {'pid': p.id},
-              'geometry': {
-                'type': 'Point',
-                'coordinates': [p.lng, p.lat],
-              },
-            },
-        ],
-      });
+      setState(() => _pins = pins);
       _lastLoadFailed = false;
     } on AppException catch (e) {
       if (!mounted || _lastLoadFailed) return;
       _lastLoadFailed = true; // show the error once, not on every pan
       _snack(e.message);
-    } catch (_) {}
+    }
   }
 
-  void _onFeatureTap(
-    math.Point<double> point,
-    LatLng latLng,
-    String id,
-    String layerId,
-    Annotation? annotation,
-  ) {
-    if (layerId == _clusterLayer) {
-      final zoom = _map?.cameraPosition?.zoom ?? 12;
-      _map?.animateCamera(
-        CameraUpdate.newLatLngZoom(latLng, math.min(zoom + 2, 18)),
-      );
-      return;
-    }
-    if (layerId != _pinLayer) return;
-    // Prefer the pin's exact coordinates; fall back to the nearest pin.
-    MapPin? pin = _pins[id];
-    if (pin == null && _pins.isNotEmpty) {
-      double best = double.infinity;
-      for (final p in _pins.values) {
-        final d =
-            math.pow(p.lat - latLng.latitude, 2) +
-            math.pow(p.lng - latLng.longitude, 2);
-        if (d < best) {
-          best = d.toDouble();
-          pin = p;
-        }
-      }
-    }
-    final lat = pin?.lat ?? latLng.latitude;
-    final lng = pin?.lng ?? latLng.longitude;
-    context.push(Routes.placePath(lat, lng));
-  }
-
-  void _moveTo(double lat, double lng, double zoom) {
-    final c = _map;
-    if (c == null) {
-      _pendingFocus = MapFocus(lat, lng, zoom: zoom);
-      return;
-    }
-    c.animateCamera(CameraUpdate.newLatLngZoom(LatLng(lat, lng), zoom));
-  }
+  void _openPin(MapPin p) => context.push(Routes.placePath(p.lat, p.lng));
 
   Future<void> _goToMyLocation() async {
     var perm = await Geolocator.checkPermission();
@@ -284,18 +175,17 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       await Geolocator.openAppSettings();
       return;
     }
-    final granted =
-        perm == LocationPermission.whileInUse ||
-        perm == LocationPermission.always;
-    if (!mounted) return;
-    setState(() => _hasLocPerm = granted);
-    if (!granted) return;
+    if (perm != LocationPermission.whileInUse &&
+        perm != LocationPermission.always) {
+      return;
+    }
     final pos = await _currentPosition();
     if (!mounted) return;
     if (pos == null) {
       _snack(S.locationUnavailable);
       return;
     }
+    setState(() => _me = LatLng(pos.latitude, pos.longitude));
     _moveTo(pos.latitude, pos.longitude, 16);
   }
 
@@ -344,27 +234,23 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   void _openHit(PlaceHit hit) {
     setState(() => _results = null);
-    final c = _map;
-    if (c == null) return;
+    if (!_mapReady) return;
     final bb = hit.bbox;
     // Fit Nominatim boxes up to ~city size; otherwise zoom on the point.
     if (bb != null &&
         (bb[2] - bb[0]).abs() < 0.5 &&
-        (bb[3] - bb[1]).abs() < 0.5) {
-      c.animateCamera(
-        CameraUpdate.newLatLngBounds(
-          LatLngBounds(
-            southwest: LatLng(bb[0], bb[1]),
-            northeast: LatLng(bb[2], bb[3]),
-          ),
-          left: 48,
-          top: 180,
-          right: 48,
-          bottom: 48,
+        (bb[3] - bb[1]).abs() < 0.5 &&
+        (bb[2] - bb[0]).abs() > 0.0005) {
+      _map.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds(LatLng(bb[0], bb[1]), LatLng(bb[2], bb[3])),
+          padding: const EdgeInsets.fromLTRB(48, 200, 48, 48),
+          maxZoom: 18,
         ),
       );
+      _scheduleLoad();
     } else {
-      c.animateCamera(CameraUpdate.newLatLngZoom(LatLng(hit.lat, hit.lng), 17));
+      _moveTo(hit.lat, hit.lng, 17);
     }
   }
 
@@ -387,139 +273,251 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       Future.microtask(() => ref.read(mapFocusProvider.notifier).clear());
     }
 
-    final cfg = ref.watch(appConfigProvider);
+    final style = ref.watch(mapStyleProvider);
     final scheme = Theme.of(context).colorScheme;
-    final camera = _initialCamera;
+    final center = _initialCenter;
+    final repo = ref.watch(postRepositoryProvider);
+
+    if (center == null || style.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (style.hasError) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(S.errNetwork),
+              TextButton(
+                onPressed: () => ref.invalidate(mapStyleProvider),
+                child: const Text(S.retry),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final s = style.requireValue;
+    final focus = _pendingFocus;
 
     return Scaffold(
-      body: (cfg.isLoading || camera == null)
-          ? const Center(child: CircularProgressIndicator())
-          : Stack(
-              children: [
-                MapLibreMap(
-                  // TextureView keeps the map inside Flutter's layer tree, so
-                  // the search bar and buttons can sit on top of it.
-                  androidView: const AndroidMapView(
-                    surface: AndroidMapSurface.textureView,
-                  ),
-                  gestureRecognizers: {
-                    Factory<OneSequenceGestureRecognizer>(
-                      EagerGestureRecognizer.new,
-                    ),
-                  },
-                  styleString:
-                      cfg.value?.mapStyleUrl ??
-                      'https://tiles.openfreemap.org/styles/liberty',
-                  initialCameraPosition: _pendingFocus != null
-                      ? CameraPosition(
-                          target: LatLng(
-                            _pendingFocus!.lat,
-                            _pendingFocus!.lng,
-                          ),
-                          zoom: _pendingFocus!.zoom,
-                        )
-                      : camera,
-                  onMapCreated: _onMapCreated,
-                  onStyleLoadedCallback: _onStyleLoaded,
-                  onCameraIdle: _scheduleLoad,
-                  onMapClick: (_, _) {
-                    _searchFocus.unfocus();
-                    if (_results != null) setState(() => _results = null);
-                  },
-                  trackCameraPosition: true,
-                  myLocationEnabled: _hasLocPerm,
-                  tiltGesturesEnabled: false,
-                  compassEnabled: true,
-                  logoEnabled: false,
-                  attributionEnabled: true,
-                  attributionButtonPosition:
-                      AttributionButtonPosition.bottomLeft,
-                ),
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _SearchBar(
-                          controller: _searchCtrl,
-                          focusNode: _searchFocus,
-                          busy: _searching,
-                          onSearch: _search,
-                        ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Material(
-                            color: scheme.surface,
-                            elevation: 2,
-                            borderRadius: BorderRadius.circular(20),
-                            child: SegmentedButton<bool>(
-                              showSelectedIcon: false,
-                              segments: const [
-                                ButtonSegment(
-                                  value: false,
-                                  label: Text(S.filterAll),
-                                ),
-                                ButtonSegment(
-                                  value: true,
-                                  label: Text(S.filterFriends),
-                                ),
-                              ],
-                              selected: {_friendsOnly},
-                              onSelectionChanged: (s) =>
-                                  _setFriendsOnly(s.first),
-                            ),
-                          ),
-                        ),
-                        if (_results != null)
-                          Flexible(
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: _ResultsPanel(
-                                results: _results!,
-                                onTap: _openHit,
-                                onClose: () => setState(() => _results = null),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 8,
-                  bottom: 8,
-                  child: IgnorePointer(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      margin: const EdgeInsets.only(left: 28),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.8),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Text(
-                        S.mapAttribution,
-                        style: TextStyle(fontSize: 10, color: Colors.black87),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: 16,
-                  bottom: 24,
-                  child: FloatingActionButton(
-                    heroTag: 'my-location',
-                    tooltip: S.myLocation,
-                    onPressed: _goToMyLocation,
-                    child: const Icon(Icons.my_location),
-                  ),
-                ),
-              ],
+      body: Stack(
+        children: [
+          FlutterMap(
+            mapController: _map,
+            options: MapOptions(
+              initialCenter: focus != null
+                  ? LatLng(focus.lat, focus.lng)
+                  : center,
+              initialZoom: focus?.zoom ?? _initialZoom,
+              minZoom: 3,
+              maxZoom: 19,
+              backgroundColor: const Color(0xFFF8F4F0),
+              interactionOptions: const InteractionOptions(
+                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+              ),
+              onMapReady: _onMapReady,
+              onPositionChanged: (_, hasGesture) => _scheduleLoad(),
+              onTap: (_, _) {
+                _searchFocus.unfocus();
+                if (_results != null) setState(() => _results = null);
+              },
             ),
+            children: [
+              VectorTileLayer(
+                theme: s.theme,
+                sprites: s.sprites,
+                tileProviders: s.providers,
+                maximumZoom: 19,
+              ),
+              if (_me != null)
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _me!,
+                      width: 22,
+                      height: 22,
+                      child: const _MyLocationDot(),
+                    ),
+                  ],
+                ),
+              MarkerClusterLayerWidget(
+                options: MarkerClusterLayerOptions(
+                  maxClusterRadius: 60,
+                  size: const Size(46, 46),
+                  disableClusteringAtZoom: 18,
+                  zoomToBoundsOnClick: true,
+                  spiderfyCluster: false,
+                  showPolygon: false,
+                  padding: const EdgeInsets.all(60),
+                  markers: [
+                    for (final p in _pins)
+                      Marker(
+                        key: ValueKey(p.id),
+                        point: LatLng(p.lat, p.lng),
+                        width: 46,
+                        height: 46,
+                        child: GestureDetector(
+                          onTap: () => _openPin(p),
+                          child: _PhotoPin(url: repo.publicUrl(p.thumbPath)),
+                        ),
+                      ),
+                  ],
+                  builder: (context, markers) =>
+                      _ClusterBubble(count: markers.length),
+                ),
+              ),
+            ],
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SearchBar(
+                    controller: _searchCtrl,
+                    focusNode: _searchFocus,
+                    busy: _searching,
+                    onSearch: _search,
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Material(
+                      color: scheme.surface,
+                      elevation: 2,
+                      borderRadius: BorderRadius.circular(20),
+                      child: SegmentedButton<bool>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(value: false, label: Text(S.filterAll)),
+                          ButtonSegment(
+                            value: true,
+                            label: Text(S.filterFriends),
+                          ),
+                        ],
+                        selected: {_friendsOnly},
+                        onSelectionChanged: (v) => _setFriendsOnly(v.first),
+                      ),
+                    ),
+                  ),
+                  if (_results != null)
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: _ResultsPanel(
+                          results: _results!,
+                          onTap: _openHit,
+                          onClose: () => setState(() => _results = null),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 8,
+            bottom: 8,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  S.mapAttribution,
+                  style: TextStyle(fontSize: 10, color: Colors.black87),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 16,
+            bottom: 24,
+            child: FloatingActionButton(
+              heroTag: 'my-location',
+              tooltip: S.myLocation,
+              onPressed: _goToMyLocation,
+              child: const Icon(Icons.my_location),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhotoPin extends StatelessWidget {
+  const _PhotoPin({required this.url});
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.accent,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const [
+          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+        ],
+      ),
+      child: ClipOval(
+        child: CachedNetworkImage(
+          imageUrl: url,
+          fit: BoxFit.cover,
+          memCacheWidth: 120,
+          placeholder: (_, _) => const ColoredBox(color: AppColors.accent),
+          errorWidget: (_, _, _) => const ColoredBox(color: AppColors.accent),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClusterBubble extends StatelessWidget {
+  const _ClusterBubble({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.primary,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const [
+          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+          fontSize: 14,
+        ),
+      ),
+    );
+  }
+}
+
+class _MyLocationDot extends StatelessWidget {
+  const _MyLocationDot();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF1A73E8),
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+      ),
     );
   }
 }
@@ -579,6 +577,9 @@ class _SearchBar extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(6),
             child: FilledButton(
+              // The app theme makes FilledButton full-width (auth screens);
+              // inside a Row that is an infinite width and breaks layout.
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
               onPressed: busy ? null : onSearch,
               child: busy
                   ? const SizedBox(
