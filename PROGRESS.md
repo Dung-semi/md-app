@@ -1,13 +1,12 @@
 # Tiến độ MD
 
-## Đang ở: Giai đoạn 1 — Khung app + đăng nhập (đang làm)
+## Đang ở: Giai đoạn 2 — Chụp và đăng ảnh, "Ảnh của tôi" (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- Code GĐ1 xong và đã commit (analyze sạch, 10 unit test qua). APK debug đã cài lên điện thoại (`com.dungsemi.md`).
-- CHỜ người dùng dán `supabase/migrations/20261203000001_profiles_app_config.sql` vào SQL Editor và Run. Sau đó Claude kiểm tra bằng REST: `rpc/is_username_available` (anon) và `app_config` select.
-- Rồi đưa danh sách thử trên điện thoại (đăng ký → đóng app → mở lại vẫn đăng nhập; đăng xuất; username trùng bị báo), chờ xác nhận, cập nhật PROGRESS, push.
+- Bắt đầu GĐ2: chọn gói camera/geolocator/nén ảnh/nsfw, viết migration `posts` + RPC + bucket `photos`, kiểm thử ẩn danh mục 9.1–9.3.
 
 ## Đã xong
+- [x] 2026-12-03 — Giai đoạn 1 — Khung app + đăng nhập (người dùng đã thử 8 bước trên điện thoại, đều được): Flutter ở gốc repo, `com.dungsemi.md`, theme màu thương hiệu, go_router + 4 tab, đăng ký/đăng nhập/đăng xuất, kiểm tra username trùng, icon + màn hình chờ, README. Migration `20261203000001_profiles_app_config.sql` đã chạy trên Supabase (kiểm tra REST: RPC đúng, app_config đủ, anon không đọc được profiles).
 - [x] 2026-12-03 — Rà SPEC, sửa SPEC theo 8 đề xuất (người dùng đồng ý): publishable/secret key; xóa file qua Storage API + policy SELECT/DELETE chỉ cho chủ file; xác minh nhà phát triển Android ở GĐ9; package name riêng chốt ở GĐ1; dự án ngoài OneDrive; hạn mức Supabase mới; PostGIS bật bằng migration; ghi chú gói maplibre và nsfw.
 - [x] 2026-12-03 — Giai đoạn 0 — Chuẩn bị môi trường (người dùng đã xác nhận):
   - Git 2.56.1; Flutter 3.50.1 stable ở `C:\dev\flutter`; Android Studio 2026.2.2 (JBR = JDK 25; `JAVA_HOME` và `flutter config --jdk-dir` trỏ vào đó).
@@ -26,7 +25,6 @@
 - 2026-12-03: Supabase không tự cấp quyền API cho bảng mới → mọi migration phải tự `grant` rõ ràng cho `authenticated`/`anon` (riêng `posts` thì KHÔNG grant select, theo Mục 8.2).
 
 ## Việc người dùng cần làm tiếp
-- Xác nhận Giai đoạn 0 xong (xem danh sách thử bên dưới trong chat).
 - Có thể gỡ app mẫu `hello_md` khỏi điện thoại và xóa thư mục `md-app` cũ trong OneDrive.
 
 ## Lỗi đã biết / mẹo môi trường
