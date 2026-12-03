@@ -14,6 +14,7 @@ import '../../data/auth_repository.dart';
 import '../../data/local_store.dart';
 import '../../data/post_repository.dart';
 import '../../data/providers.dart';
+import '../post/likes.dart';
 import '../post/post_widgets.dart';
 
 enum _LocState { locating, noPermission, serviceOff, failed, ready }
@@ -116,6 +117,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ..clear()
           ..addAll(first);
         _noMore = first.length < Nearby.pageSize;
+        ref.read(likesProvider.notifier).load([for (final p in first) p.id]);
       });
     } on AppException catch (e) {
       if (!mounted || seq != _loadSeq) return;
@@ -176,6 +178,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       setState(() {
         _posts.addAll(next);
         _noMore = next.length < Nearby.pageSize;
+        ref.read(likesProvider.notifier).load([for (final p in next) p.id]);
         _loading = false;
       });
     } on AppException {
@@ -454,8 +457,8 @@ class _NearbyCard extends ConsumerWidget {
               const SizedBox(height: 8),
               SizedBox.square(
                 dimension: side,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(32),
+                child: DoubleTapLike(
+                  postId: post.id,
                   onTap: onTap,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(32),
@@ -466,7 +469,40 @@ class _NearbyCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 4),
+              SizedBox(
+                width: side + 12,
+                child: Row(
+                  children: [
+                    LikeButton(postId: post.id, size: 24),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(24),
+                      onTap: onTap,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 4,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.mode_comment_outlined, size: 22),
+                            const SizedBox(width: 6),
+                            Text(
+                              '${post.commentCount ?? 0}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2),
               SizedBox(
                 width: side,
                 child: InkWell(
@@ -522,13 +558,6 @@ class _NearbyCard extends ConsumerWidget {
                               style: muted,
                             ),
                           ),
-                          Icon(
-                            Icons.mode_comment_outlined,
-                            size: 16,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 4),
-                          Text('${post.commentCount ?? 0}', style: muted),
                         ],
                       ),
                     ],

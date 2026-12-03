@@ -142,6 +142,27 @@ class Comment {
   );
 }
 
+/// Like count + whether the caller liked it. Nobody can see WHO liked
+/// (keeps anonymous authors anonymous).
+class LikeState {
+  const LikeState({required this.count, required this.likedByMe});
+  final int count;
+  final bool likedByMe;
+
+  LikeState toggled(bool liked) => LikeState(
+    count: (count + (liked == likedByMe ? 0 : (liked ? 1 : -1))).clamp(
+      0,
+      1 << 30,
+    ),
+    likedByMe: liked,
+  );
+
+  factory LikeState.fromMap(Map m) => LikeState(
+    count: (m['like_count'] as num).toInt(),
+    likedByMe: m['liked_by_me'] as bool,
+  );
+}
+
 /// Row from get_posts_in_bbox.
 class MapPin {
   const MapPin({
@@ -441,6 +462,34 @@ class PostRepository {
         },
       );
       return r == true;
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
+  Future<Map<String, LikeState>> likeStates(List<String> postIds) async {
+    if (postIds.isEmpty) return {};
+    try {
+      final rows = await _client.rpc(
+        'get_like_state',
+        params: {'p_post_ids': postIds},
+      );
+      return {
+        for (final r in rows as List)
+          (r as Map)['post_id'] as String: LikeState.fromMap(r),
+      };
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
+  Future<LikeState> setLike(String postId, bool liked) async {
+    try {
+      final rows = await _client.rpc(
+        'set_like',
+        params: {'p_post_id': postId, 'p_liked': liked},
+      );
+      return LikeState.fromMap((rows as List).first as Map);
     } catch (e) {
       throw mapError(e);
     }

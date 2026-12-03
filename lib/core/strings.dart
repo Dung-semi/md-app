@@ -166,6 +166,11 @@ class S {
     'Spam',
     'Khác',
   ];
+  static const savePhoto = 'Tải ảnh về máy';
+  static const saving = 'Đang lưu ảnh…';
+  static const saved = 'Đã lưu ảnh vào thư viện (album MD)';
+  static const saveFailed = 'Không lưu được ảnh, thử lại';
+  static const saveNoPermission = 'Cần quyền lưu ảnh vào thư viện';
   static const reported = 'Đã báo cáo. Cảm ơn bạn!';
   static const alreadyReported = 'Bạn đã báo cáo mục này rồi';
   static const cannotReportOwn = 'Không thể báo cáo nội dung của chính bạn';

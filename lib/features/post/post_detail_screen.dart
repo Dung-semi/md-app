@@ -10,6 +10,8 @@ import '../../data/auth_repository.dart';
 import '../../data/post_repository.dart';
 import '../../data/providers.dart';
 import '../map/map_focus.dart';
+import 'likes.dart';
+import 'photo_saver.dart';
 import 'post_widgets.dart';
 
 const _commentMax = 500;
@@ -40,6 +42,9 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
   void initState() {
     super.initState();
     _loadComments();
+    Future.microtask(
+      () => ref.read(likesProvider.notifier).load([widget.postId]),
+    );
     _input.addListener(() => setState(() {}));
   }
 
@@ -405,15 +410,28 @@ class _PostInfo extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AspectRatio(
-          aspectRatio: 1,
-          child: PostImage(
-            fullUrl: repo.publicUrl(post.imagePath),
-            thumbUrl: repo.publicUrl(post.thumbPath),
+        DoubleTapLike(
+          postId: post.id,
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: PostImage(
+              fullUrl: repo.publicUrl(post.imagePath),
+              thumbUrl: repo.publicUrl(post.thumbPath),
+            ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+          child: Row(
+            children: [
+              LikeButton(postId: post.id),
+              const Spacer(),
+              _SaveButton(post: post),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -469,6 +487,46 @@ class _PostInfo extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _SaveButton extends ConsumerStatefulWidget {
+  const _SaveButton({required this.post});
+  final PostDetail post;
+
+  @override
+  ConsumerState<_SaveButton> createState() => _SaveButtonState();
+}
+
+class _SaveButtonState extends ConsumerState<_SaveButton> {
+  bool _saving = false;
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await PhotoSaver.save(
+        ref.read(postRepositoryProvider).publicUrl(widget.post.imagePath),
+        widget.post.id,
+      );
+      messenger.showSnackBar(const SnackBar(content: Text(S.saved)));
+    } on AppException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: S.savePhoto,
+    onPressed: _saving ? null : _save,
+    icon: _saving
+        ? const SizedBox.square(
+            dimension: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : const Icon(Icons.download_rounded, size: 28),
+  );
 }
 
 /// A comment always shows the commenter's name and nothing that says
