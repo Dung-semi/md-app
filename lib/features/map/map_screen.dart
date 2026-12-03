@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
@@ -395,6 +397,16 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           : Stack(
               children: [
                 MapLibreMap(
+                  // TextureView keeps the map inside Flutter's layer tree, so
+                  // the search bar and buttons can sit on top of it.
+                  androidView: const AndroidMapView(
+                    surface: AndroidMapSurface.textureView,
+                  ),
+                  gestureRecognizers: {
+                    Factory<OneSequenceGestureRecognizer>(
+                      EagerGestureRecognizer.new,
+                    ),
+                  },
                   styleString:
                       cfg.value?.mapStyleUrl ??
                       'https://tiles.openfreemap.org/styles/liberty',
