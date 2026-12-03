@@ -125,8 +125,7 @@ class S {
   static const myLocation = 'Vị trí của tôi';
   static const locationUnavailable = 'Chưa lấy được vị trí của bạn';
   static const viewOnMap = 'Xem trên bản đồ';
-  static const friendsFilterSoon =
-      'Bộ lọc Bạn bè sẽ có ảnh sau khi có tính năng kết bạn';
+  static const friendsFilterOn = 'Đang hiện ảnh công khai của bạn bè';
   static const noPhotosHere = 'Chưa có ảnh nào ở đây';
 
   // Placeholders for later phases
@@ -166,6 +165,34 @@ class S {
     'Spam',
     'Khác',
   ];
+  // Bạn bè
+  static const friends = 'Bạn bè';
+  static const friendRequests = 'Lời mời kết bạn';
+  static const sentRequests = 'Đã gửi lời mời';
+  static const findFriendsHint = 'Tìm theo tên người dùng…';
+  static const noFriends =
+      'Chưa có bạn bè. Tìm theo tên người dùng để kết bạn.';
+  static const noUsersFound = 'Không tìm thấy người dùng';
+  static const addFriend = 'Kết bạn';
+  static const requestSent = 'Đã gửi';
+  static const accept = 'Chấp nhận';
+  static const decline = 'Từ chối';
+  static const cancelRequest = 'Hủy lời mời';
+  static const unfriend = 'Hủy kết bạn';
+  static String unfriendConfirm(String name) => 'Hủy kết bạn với $name?';
+  static const message = 'Nhắn tin';
+  static const placesBeen = 'Những nơi đã chụp';
+  static const friendNoPhotos = 'Chưa có ảnh công khai nào';
+  static const notFriendsYet = 'Kết bạn để xem bản đồ và ảnh của người này.';
+  static const cannotFriendSelf = 'Không thể kết bạn với chính mình';
+  static const userNotFound = 'Không tìm thấy người dùng';
+  static const requestNotFound = 'Lời mời không còn nữa';
+  static const errDailyFriendLimit =
+      'Bạn đã gửi quá nhiều lời mời hôm nay. Mai thử lại nhé';
+  static const editDisplayName = 'Đổi tên hiển thị';
+  static const save = 'Lưu';
+  static const savedName = 'Đã đổi tên hiển thị';
+
   static const savePhoto = 'Tải ảnh về máy';
   static const saving = 'Đang lưu ảnh…';
   static const saved = 'Đã lưu ảnh vào thư viện (album MD)';

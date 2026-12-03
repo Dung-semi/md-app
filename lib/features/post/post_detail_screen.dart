@@ -454,21 +454,27 @@ class _PostInfo extends ConsumerWidget {
                 Text(post.caption, style: text.bodyLarge),
               ],
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Icon(
-                    post.isAnonymous ? Icons.lock_outline : Icons.person,
-                    size: 18,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      authorLabel(post),
-                      style: TextStyle(color: scheme.onSurfaceVariant),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: (post.isMine || post.authorId == null)
+                    ? null
+                    : () => context.push(Routes.userPath(post.authorId!)),
+                child: Row(
+                  children: [
+                    Icon(
+                      post.isAnonymous ? Icons.lock_outline : Icons.person,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        authorLabel(post),
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
@@ -542,6 +548,9 @@ class _CommentTile extends StatelessWidget {
     final name = comment.authorShownName;
     return InkWell(
       onLongPress: onLongPress,
+      onTap: comment.isMine
+          ? null
+          : () => context.push(Routes.userPath(comment.authorId)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
         child: Row(

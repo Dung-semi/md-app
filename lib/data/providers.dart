@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_config_repository.dart';
 import 'auth_repository.dart';
+import 'friend_repository.dart';
 import 'geocoder.dart';
 import 'post_repository.dart';
 import 'profile_repository.dart';
@@ -54,3 +55,28 @@ final postDetailProvider = FutureProvider.autoDispose
     .family<PostDetail?, String>(
       (ref, id) => ref.watch(postRepositoryProvider).getPost(id),
     );
+
+final friendRepositoryProvider = Provider<FriendRepository>(
+  (ref) => FriendRepository(ref.watch(supabaseClientProvider)),
+);
+
+final friendsProvider = FutureProvider<List<UserSummary>>((ref) async {
+  ref.watch(authStateProvider);
+  return ref.watch(friendRepositoryProvider).friends();
+});
+
+final friendRequestsProvider = FutureProvider<List<FriendRequest>>((ref) async {
+  ref.watch(authStateProvider);
+  return ref.watch(friendRepositoryProvider).requests();
+});
+
+/// Number of requests waiting for my answer (badge on "Bạn bè").
+final incomingRequestCountProvider = Provider<int>(
+  (ref) =>
+      ref
+          .watch(friendRequestsProvider)
+          .value
+          ?.where((r) => r.incoming)
+          .length ??
+      0,
+);

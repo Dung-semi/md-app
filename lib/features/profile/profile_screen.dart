@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/strings.dart';
 import '../../data/auth_repository.dart';
 import '../../data/providers.dart';
@@ -37,15 +39,60 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _editName(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(myProfileProvider).value?.displayName ?? '';
+    final ctrl = TextEditingController(text: current);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(S.editDisplayName),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 40,
+          decoration: const InputDecoration(hintText: S.displayName),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text(S.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+            onPressed: () => Navigator.pop(ctx, ctrl.text),
+            child: const Text(S.save),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (name == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(friendRepositoryProvider).updateDisplayName(name);
+      ref.invalidate(myProfileProvider);
+      messenger.showSnackBar(const SnackBar(content: Text(S.savedName)));
+    } on AppException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(myProfileProvider);
     final scheme = Theme.of(context).colorScheme;
+    final friendCount = ref.watch(friendsProvider).value?.length;
+    final incoming = ref.watch(incomingRequestCountProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text(S.tabMe)),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(myPostsProvider.future),
+        onRefresh: () async {
+          ref.invalidate(friendsProvider);
+          ref.invalidate(friendRequestsProvider);
+          ref.invalidate(myPostsProvider);
+          await ref.read(myPostsProvider.future);
+        },
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -99,6 +146,33 @@ class ProfileScreen extends ConsumerWidget {
                       ],
                     ),
             ),
+            const SizedBox(height: 16),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.people_outline),
+                title: Text(
+                  friendCount == null
+                      ? S.friends
+                      : '${S.friends} ($friendCount)',
+                ),
+                subtitle: incoming > 0
+                    ? Text('${S.friendRequests}: $incoming')
+                    : null,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (incoming > 0)
+                      Badge(
+                        label: Text('$incoming'),
+                        backgroundColor: scheme.secondary,
+                        textColor: scheme.onSecondary,
+                      ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+                onTap: () => context.push(Routes.friends),
+              ),
+            ),
             const SizedBox(height: 24),
             Text(S.myPhotos, style: Theme.of(context).textTheme.titleMedium),
             const MyPhotosSection(),
@@ -108,6 +182,11 @@ class ProfileScreen extends ConsumerWidget {
             Card(
               child: Column(
                 children: [
+                  ListTile(
+                    leading: const Icon(Icons.edit_outlined),
+                    title: const Text(S.editDisplayName),
+                    onTap: () => _editName(context, ref),
+                  ),
                   const ListTile(
                     leading: Icon(Icons.info_outline),
                     title: Text(S.version),

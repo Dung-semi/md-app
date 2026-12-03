@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers.dart';
+import '../../features/friends/friends_screen.dart';
+import '../../features/friends/user_profile_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/camera/camera_screen.dart';
 import '../../features/auth/signup_screen.dart';
@@ -30,6 +32,9 @@ class Routes {
   static const place = '/place';
   static String placePath(double lat, double lng) =>
       '/place?lat=${lat.toStringAsFixed(6)}&lng=${lng.toStringAsFixed(6)}';
+  static const friends = '/friends';
+  static const user = '/user/:id';
+  static String userPath(String id) => '/user/$id';
 }
 
 /// Notifies go_router to re-run redirects when auth state changes.
@@ -66,6 +71,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.signup, builder: (_, _) => const SignupScreen()),
       // Full-screen routes above the tab bar.
       GoRoute(path: Routes.camera, builder: (_, _) => const CameraScreen()),
+      GoRoute(path: Routes.friends, builder: (_, _) => const FriendsScreen()),
+      GoRoute(
+        path: Routes.user,
+        builder: (_, state) =>
+            UserProfileScreen(userId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: Routes.post,
         builder: (_, state) =>

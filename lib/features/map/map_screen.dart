@@ -191,7 +191,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   void _setFriendsOnly(bool v) {
     setState(() => _friendsOnly = v);
-    if (v) _snack(S.friendsFilterSoon);
+    if (v) _snack(S.friendsFilterOn);
     _loadPins();
   }
 
@@ -359,7 +359,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         height: 46,
                         child: GestureDetector(
                           onTap: () => _openPin(p),
-                          child: _PhotoPin(url: repo.publicUrl(p.thumbPath)),
+                          child: PhotoPin(url: repo.publicUrl(p.thumbPath)),
                         ),
                       ),
                   ],
@@ -450,8 +450,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 }
 
-class _PhotoPin extends StatelessWidget {
-  const _PhotoPin({required this.url});
+class PhotoPin extends StatelessWidget {
+  const PhotoPin({super.key, required this.url});
   final String url;
 
   @override
