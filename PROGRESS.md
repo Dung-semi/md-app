@@ -4,9 +4,10 @@
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
 - Thư mục dự án đã chép sang `C:\dev\md-app` (bản cũ trong OneDrive vẫn còn, người dùng tự xóa khi muốn). Từ giờ chỉ làm việc ở `C:\dev\md-app`.
-- Đã cài (Claude chạy winget): Git 2.56.1, Flutter 3.50.1 stable ở `C:\dev\flutter` (đã thêm vào PATH người dùng). Android Studio đang cài qua winget.
+- Bước A XONG (Claude tự cài): Git 2.56.1; Flutter 3.50.1 stable ở `C:\dev\flutter`; Android Studio 2026.2.2 (JBR = JDK 25, `JAVA_HOME` + `flutter config --jdk-dir` trỏ vào đó); Android SDK ở `%LOCALAPPDATA%\Android\Sdk` (cmdline-tools 24, platform-tools 37.0.3, build-tools 37.0.0, platforms android-36 và android-37.2). `ANDROID_HOME` và platform-tools đã vào PATH người dùng. `flutter doctor`: Android ✅ (Visual Studio ❌ không cần).
+- Lưu ý: Google đã thay `sdkmanager` bằng CLI mới `android sdk ...` (trong `cmdline-tools\latest\bin\android.exe`); license không cần chấp nhận riêng nữa.
 - Đã `git init -b main` + `.gitignore` (chặn env.json, google-services.json, keystore, key.properties, service account).
-- Còn lại bước A: người dùng chạy trình cài đặt Android Studio lần đầu (Standard), tích Command-line Tools, `flutter doctor --android-licenses`. Sau đó bước B (Gỡ lỗi USB), C (Supabase), D (GitHub).
+- Tiếp theo: bước B (Gỡ lỗi USB, `flutter devices` thấy máy, chạy app mẫu), C (Supabase), D (GitHub).
 - Trước khi push lên GitHub công khai: cân nhắc đổi git email sang địa chỉ noreply của GitHub để không lộ Gmail trong commit.
 
 ## Đã xong
