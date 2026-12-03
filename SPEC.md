@@ -407,7 +407,7 @@ Mỗi giai đoạn kết thúc khi **đạt hết tiêu chí "Xong khi"**, đã 
 - **Xong khi:** `flutter doctor` ổn; app Flutter mẫu chạy được trên điện thoại qua cáp; có `env.json` hợp lệ (không commit).
 
 ### Giai đoạn 1 — Khung app + đăng nhập
-- Tạo dự án Flutter với package name **riêng, khó trùng** (dạng `com.<tên-github>.md`, hỏi người dùng chốt; package name sẽ phải đăng ký với Google ở Giai đoạn 9 nên không đổi về sau), cấu trúc thư mục, theme, router, 4 tab trống.
+- Tạo dự án Flutter với package name **riêng, khó trùng** (**đã chốt `com.dungsemi.md`**; package name sẽ phải đăng ký với Google ở Giai đoạn 9 nên không đổi về sau), cấu trúc thư mục, theme, router, 4 tab trống.
 - Migration: `profiles`, `app_config`. Màn hình đăng ký/đăng nhập/đăng xuất; kiểm tra username trùng.
 - `.gitignore` đúng; README sơ bộ.
 - Icon app và màn hình chờ theo Mục 18 (để thấy ngay app tên MD với logo thật trên điện thoại).
@@ -488,7 +488,7 @@ Tạo tài khoản và dự án Supabase/Firebase/GitHub; tải file cấu hình
 ## 17. Các quyết định đã đặt thay người dùng (người dùng xem lại)
 
 Những điểm sau là đề xuất trong lúc thiết kế, người dùng có thể đổi:
-1. Tên app **MD** và logo phương án C (người dùng chốt); package name riêng dạng `com.<tên-github>.md` (chốt ở Giai đoạn 1), repo `md-app`, deep link `mdapp://` (để không trùng với đuôi file Markdown `.md`).
+1. Tên app **MD** và logo phương án C (người dùng chốt); package name **`com.dungsemi.md`** (chốt 2026-12-03), repo `md-app`, deep link `mdapp://` (để không trùng với đuôi file Markdown `.md`).
 2. Đăng nhập bằng **email + mật khẩu**, tắt xác nhận email.
 3. Ảnh **vuông 1:1**, 1080 px, WebP ≤ 200 KB.
 4. "Gần bạn" bắt đầu bán kính 1 km, mở rộng tới 100 km, xếp mới nhất trước.
