@@ -309,6 +309,20 @@ begin
   end if;
   passed := passed + 1;
 
+  -- Phase 5: before being friends, B sees none of A's posts on A's profile
+  select count(*) into n from public.get_user_posts(a);
+  if n <> 0 then raise exception 'ANON TEST FAILED: non-friend can read get_user_posts'; end if;
+  -- B sends A a friend request
+  if public.send_friend_request(a) <> 'outgoing' then
+    raise exception 'ANON TEST FAILED: friend request not created';
+  end if;
+  begin
+    select count(*) into n from public.friendships;
+    raise exception 'ANON TEST FAILED: B can SELECT public.friendships directly';
+  exception when insufficient_privilege then
+    passed := passed + 1;
+  end;
+
   -- ---------- A: delete B's comment on A's own post (post owner may) ----------
   execute 'reset role';
   perform set_config('request.jwt.claims',
@@ -328,11 +342,50 @@ begin
     passed := passed + 1;
   end;
 
+  -- Phase 5: A sees B's request and accepts it
+  select count(*) into n from public.get_friend_requests() g
+   where g.id = b and g.direction = 'incoming';
+  if n <> 1 then raise exception 'ANON TEST FAILED: A does not see B''s friend request'; end if;
+  if public.respond_friend_request(b, true) <> 'friends' then
+    raise exception 'ANON TEST FAILED: A could not accept B''s request';
+  end if;
+  passed := passed + 1;
+
+  -- ---------- B (now A's friend): 9.7 ----------
+  execute 'reset role';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from public.get_friends() g where g.id = a;
+  if n <> 1 then raise exception 'ANON TEST FAILED: A missing from B''s friends'; end if;
+  select count(*) into n from public.get_user_posts(a) g where g.id = open_post;
+  if n <> 1 then raise exception 'ANON TEST FAILED: friend cannot see A''s public post on A''s profile'; end if;
+  select count(*) into n from public.get_user_posts(a) g where g.id = anon_post;
+  if n <> 0 then raise exception 'ANON TEST FAILED (9.7): get_user_posts returns A''s anonymous post'; end if;
+  passed := passed + 1;
+  select count(*) into n from public.get_posts_in_bbox(10.7, 106.6, 10.8, 106.8, true) g where g.id = open_post;
+  if n <> 1 then raise exception 'ANON TEST FAILED: friends map filter misses A''s public post'; end if;
+  select count(*) into n from public.get_posts_in_bbox(10.7, 106.6, 10.8, 106.8, true) g where g.id = anon_post;
+  if n <> 0 then raise exception 'ANON TEST FAILED (9.7): friends map filter shows A''s anonymous post'; end if;
+  passed := passed + 1;
+
   -- ---------- C and D report -> 3 reporters -> hidden ----------
   execute 'reset role';
   perform set_config('request.jwt.claims',
     json_build_object('sub', c, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
+  -- Phase 5: stranger C only sees A's name, no posts, no relation
+  select count(*) into n from public.get_user_posts(a);
+  if n <> 0 then raise exception 'ANON TEST FAILED: stranger C can read A''s profile posts'; end if;
+  select * into r from public.get_profile(a);
+  if r.username is distinct from a_name or r.relation <> 'none' then
+    raise exception 'ANON TEST FAILED: get_profile wrong for a stranger';
+  end if;
+  select count(*) into n from public.search_users(left(a_name, 10)) s where s.id = a;
+  if n <> 1 then raise exception 'ANON TEST FAILED: search_users cannot find A by prefix'; end if;
+  select count(*) into n from public.get_posts_in_bbox(10.7, 106.6, 10.8, 106.8, true);
+  if n <> 0 then raise exception 'ANON TEST FAILED: friends filter shows posts to a user with no friends'; end if;
+  passed := passed + 1;
   perform public.report('post', anon_post, '');
   select count(*) into n from public.get_post(anon_post);
   if n <> 1 then raise exception 'ANON TEST FAILED: post hidden after only 2 reports'; end if;
