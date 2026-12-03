@@ -22,6 +22,12 @@ declare
   n int;
   msg text;
   passed int := 0;
+  c uuid := gen_random_uuid();
+  d uuid := gen_random_uuid();
+  a_comment uuid;
+  b_comment uuid;
+  keys text;
+  ok boolean;
 begin
   -- ---------- setup (as postgres) ----------
   insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -29,7 +35,11 @@ begin
     (a, 'authenticated', 'authenticated', a_name || '@example.test',
      jsonb_build_object('username', a_name), now(), now()),
     (b, 'authenticated', 'authenticated', b_name || '@example.test',
-     jsonb_build_object('username', b_name), now(), now());
+     jsonb_build_object('username', b_name), now(), now()),
+    (c, 'authenticated', 'authenticated', 'zz_c_' || substr(replace(c::text, '-', ''), 1, 8) || '@example.test',
+     jsonb_build_object('username', 'zz_test_c_' || substr(replace(c::text, '-', ''), 1, 8)), now(), now()),
+    (d, 'authenticated', 'authenticated', 'zz_d_' || substr(replace(d::text, '-', ''), 1, 8) || '@example.test',
+     jsonb_build_object('username', 'zz_test_d_' || substr(replace(d::text, '-', ''), 1, 8)), now(), now());
 
   insert into storage.objects (bucket_id, name, owner, owner_id)
   values ('photos', img, a, a::text), ('photos', thm, a, a::text),
@@ -55,6 +65,15 @@ begin
   select count(*) into n from public.get_my_posts() g
    where g.id = anon_post and g.is_anonymous;
   if n <> 1 then raise exception 'ANON TEST FAILED: anonymous post missing from owner''s get_my_posts'; end if;
+  passed := passed + 1;
+
+  -- Phase 4: A comments on their own anonymous post
+  a_comment := public.add_comment(anon_post, 'comment by the anonymous author');
+
+  -- Phase 4: "Gần bạn" never shows the caller's own posts
+  select count(*) into n from public.get_nearby_posts(10.7769, 106.7009, 1000) g
+   where g.id in (anon_post, open_post);
+  if n <> 0 then raise exception 'ANON TEST FAILED: get_nearby_posts shows the caller''s own posts'; end if;
   passed := passed + 1;
 
   -- ---------- switch to B ----------
@@ -186,6 +205,148 @@ begin
     passed := passed + 1;
   end;
 
+  -- ---------- Phase 4 (still B) ----------
+  -- get_nearby_posts hides the author of the anonymous post
+  select count(*) into n from public.get_nearby_posts(10.7769, 106.7009, 1000) g
+   where g.id = anon_post;
+  if n <> 1 then raise exception 'ANON TEST FAILED: get_nearby_posts misses the anonymous post'; end if;
+  for r in select * from public.get_nearby_posts(10.7769, 106.7009, 1000) g where g.id = anon_post loop
+    if r.author_id is not null or r.author_username is not null or r.author_display_name is not null
+       or row_to_json(r)::text like '%' || a::text || '%'
+       or row_to_json(r)::text like '%' || a_name || '%' then
+      raise exception 'ANON TEST FAILED (9.1): get_nearby_posts leaks author of anonymous post';
+    end if;
+  end loop;
+  passed := passed + 1;
+
+  -- count_nearby_posts returns only counts
+  for r in select * from public.count_nearby_posts(10.7769, 106.7009, array[1000, 3000]) loop
+    if row_to_json(r)::text like '%' || a::text || '%' then
+      raise exception 'ANON TEST FAILED: count_nearby_posts leaks a user id';
+    end if;
+  end loop;
+  passed := passed + 1;
+
+  -- 9.5: comments carry no "is author" flag. A's comment on A's anonymous
+  -- post must look exactly like any other person's comment to B.
+  b_comment := public.add_comment(anon_post, 'comment by B');
+  for r in select * from public.get_comments(anon_post) loop
+    select string_agg(k, ',' order by k) into keys from json_object_keys(row_to_json(r)) k;
+    if keys <> 'author_display_name,author_id,author_username,body,can_delete,created_at,id,is_mine' then
+      raise exception 'ANON TEST FAILED (9.5): get_comments returns unexpected columns: %', keys;
+    end if;
+    if r.id = a_comment and (r.is_mine or r.can_delete) then
+      raise exception 'ANON TEST FAILED (9.5): A''s comment is flagged differently to B';
+    end if;
+    if r.id = b_comment and not (r.is_mine and r.can_delete) then
+      raise exception 'ANON TEST FAILED: B''s own comment is not marked as B''s';
+    end if;
+  end loop;
+  select count(*) into n from public.get_comments(anon_post);
+  if n <> 2 then raise exception 'ANON TEST FAILED: get_comments returns % rows, expected 2', n; end if;
+  passed := passed + 1;
+
+  -- B cannot delete A's comment
+  begin
+    perform public.delete_comment(a_comment);
+    raise exception 'ANON TEST FAILED: B deleted A''s comment';
+  exception when others then
+    if sqlerrm like 'ANON TEST FAILED%' then raise; end if;
+    passed := passed + 1;
+  end;
+
+  -- No direct access to comments / reports tables
+  begin
+    select count(*) into n from public.comments;
+    raise exception 'ANON TEST FAILED: B can SELECT public.comments directly';
+  exception when insufficient_privilege then
+    passed := passed + 1;
+  end;
+  begin
+    select count(*) into n from public.reports;
+    raise exception 'ANON TEST FAILED: B can SELECT public.reports directly';
+  exception when insufficient_privilege then
+    passed := passed + 1;
+  end;
+
+  -- Reports: once per person
+  if public.report('post', anon_post, 'test') is not true then
+    raise exception 'ANON TEST FAILED: first report not accepted';
+  end if;
+  if public.report('post', anon_post, 'test') is not false then
+    raise exception 'ANON TEST FAILED: duplicate report counted';
+  end if;
+  passed := passed + 1;
+
+  -- ---------- A: delete B's comment on A's own post (post owner may) ----------
+  execute 'reset role';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  perform public.delete_comment(b_comment);
+  select count(*) into n from public.get_comments(anon_post) g where g.id = b_comment;
+  if n <> 0 then raise exception 'ANON TEST FAILED: post owner could not delete a comment'; end if;
+  passed := passed + 1;
+
+  -- A cannot report their own post; error must not reveal ids
+  begin
+    perform public.report('post', anon_post, '');
+    raise exception 'ANON TEST FAILED: owner reported own post';
+  exception when others then
+    if sqlerrm like 'ANON TEST FAILED%' then raise; end if;
+    passed := passed + 1;
+  end;
+
+  -- ---------- C and D report -> 3 reporters -> hidden ----------
+  execute 'reset role';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  perform public.report('post', anon_post, '');
+  select count(*) into n from public.get_post(anon_post);
+  if n <> 1 then raise exception 'ANON TEST FAILED: post hidden after only 2 reports'; end if;
+
+  execute 'reset role';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', d, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  perform public.report('post', anon_post, '');
+  select count(*) into n from public.get_post(anon_post);
+  if n <> 0 then raise exception 'ANON TEST FAILED: post still visible after 3 reports'; end if;
+  select count(*) into n from public.get_nearby_posts(10.7769, 106.7009, 1000) g where g.id = anon_post;
+  if n <> 0 then raise exception 'ANON TEST FAILED: hidden post still in get_nearby_posts'; end if;
+  select count(*) into n from public.get_posts_in_bbox(10.7, 106.6, 10.8, 106.8) g where g.id = anon_post;
+  if n <> 0 then raise exception 'ANON TEST FAILED: hidden post still on the map'; end if;
+  passed := passed + 1;
+
+  -- ---------- ban A: A's posts disappear, A cannot comment ----------
+  execute 'reset role';
+  update public.profiles set is_banned = true where id = a;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', d, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from public.get_post(open_post);
+  if n <> 0 then raise exception 'ANON TEST FAILED: banned user''s post still visible'; end if;
+  select count(*) into n from public.get_nearby_posts(10.7769, 106.7009, 1000) g where g.id = open_post;
+  if n <> 0 then raise exception 'ANON TEST FAILED: banned user''s post still in get_nearby_posts'; end if;
+  passed := passed + 1;
+
+  execute 'reset role';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  ok := false;
+  begin
+    perform public.add_comment(open_post, 'banned comment');
+  exception when others then
+    ok := sqlerrm = 'account_banned';
+  end;
+  if not ok then raise exception 'ANON TEST FAILED: banned user can still comment'; end if;
+  if public.am_i_banned() is not true then
+    raise exception 'ANON TEST FAILED: am_i_banned does not report the ban';
+  end if;
+  passed := passed + 1;
+
   -- ---------- signed-out (anon) role ----------
   execute 'reset role';
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
@@ -199,6 +360,12 @@ begin
   begin
     perform * from public.get_posts_in_bbox(-90, -180, 90, 180);
     raise exception 'ANON TEST FAILED: anon role can call get_posts_in_bbox';
+  exception when insufficient_privilege then
+    passed := passed + 1;
+  end;
+  begin
+    perform * from public.get_comments(anon_post);
+    raise exception 'ANON TEST FAILED: anon role can call get_comments';
   exception when insufficient_privilege then
     passed := passed + 1;
   end;
