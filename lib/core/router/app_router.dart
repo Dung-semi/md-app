@@ -1,0 +1,77 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/providers.dart';
+import '../../features/auth/login_screen.dart';
+import '../../features/auth/signup_screen.dart';
+import '../../features/chat/chat_screen.dart';
+import '../../features/home/home_screen.dart';
+import '../../features/map/map_screen.dart';
+import '../../features/profile/profile_screen.dart';
+import '../../features/shell/main_shell.dart';
+
+class Routes {
+  const Routes._();
+  static const login = '/login';
+  static const signup = '/signup';
+  static const home = '/home';
+  static const map = '/map';
+  static const chat = '/chat';
+  static const me = '/me';
+}
+
+/// Notifies go_router to re-run redirects when auth state changes.
+class _AuthRefresh extends ChangeNotifier {
+  _AuthRefresh(Stream<dynamic> stream) {
+    _sub = stream.listen((_) => notifyListeners());
+  }
+  late final StreamSubscription<dynamic> _sub;
+  @override
+  void dispose() {
+    _sub.cancel();
+    super.dispose();
+  }
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final auth = ref.watch(authRepositoryProvider);
+  final refresh = _AuthRefresh(auth.authStateChanges);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: Routes.home,
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final loggedIn = auth.currentSession != null;
+      final loc = state.matchedLocation;
+      final onAuthPage = loc == Routes.login || loc == Routes.signup;
+      if (!loggedIn && !onAuthPage) return Routes.login;
+      if (loggedIn && onAuthPage) return Routes.home;
+      return null;
+    },
+    routes: [
+      GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: Routes.signup, builder: (_, _) => const SignupScreen()),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => MainShell(shell: shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.map, builder: (_, _) => const MapScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.chat, builder: (_, _) => const ChatScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.me, builder: (_, _) => const ProfileScreen()),
+          ]),
+        ],
+      ),
+    ],
+  );
+});
