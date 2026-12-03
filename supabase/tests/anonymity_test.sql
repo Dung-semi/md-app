@@ -82,6 +82,47 @@ begin
   end if;
   passed := passed + 1;
 
+  -- Phase 3: get_posts_at hides the author of the anonymous post
+  select count(*) into n from public.get_posts_at(10.7769, 106.7009, 50) g
+   where g.id = anon_post;
+  if n <> 1 then raise exception 'ANON TEST FAILED: get_posts_at misses the anonymous post'; end if;
+  for r in select * from public.get_posts_at(10.7769, 106.7009, 50) g where g.id = anon_post loop
+    if r.author_id is not null or r.author_username is not null
+       or r.author_display_name is not null or r.is_mine
+       or row_to_json(r)::text like '%' || a::text || '%'
+       or row_to_json(r)::text like '%' || a_name || '%' then
+      raise exception 'ANON TEST FAILED (9.1): get_posts_at leaks author of anonymous post';
+    end if;
+  end loop;
+  passed := passed + 1;
+
+  -- Phase 3: map pins carry no author information
+  select count(*) into n from public.get_posts_in_bbox(10.7, 106.6, 10.8, 106.8) g
+   where g.id = anon_post;
+  if n <> 1 then raise exception 'ANON TEST FAILED: get_posts_in_bbox misses the anonymous post'; end if;
+  for r in select * from public.get_posts_in_bbox(10.7, 106.6, 10.8, 106.8) loop
+    if row_to_json(r)::text like '%' || a::text || '%' then
+      raise exception 'ANON TEST FAILED (9.1): get_posts_in_bbox leaks a user id';
+    end if;
+  end loop;
+  passed := passed + 1;
+
+  -- Phase 3: friends filter returns nothing until friendships exist (9.7)
+  select count(*) into n from public.get_posts_in_bbox(10.7, 106.6, 10.8, 106.8, true) g
+   where g.id = anon_post;
+  if n <> 0 then raise exception 'ANON TEST FAILED (9.7): friends filter returns an anonymous post'; end if;
+  passed := passed + 1;
+
+  -- Phase 3: place search finds the label (accent-insensitive) without ids
+  select count(*) into n from public.search_place_labels('TEST PLACE') s;
+  if n < 1 then raise exception 'ANON TEST FAILED: search_place_labels finds nothing'; end if;
+  for r in select * from public.search_place_labels('test place') loop
+    if row_to_json(r)::text like '%' || a::text || '%' then
+      raise exception 'ANON TEST FAILED: search_place_labels leaks a user id';
+    end if;
+  end loop;
+  passed := passed + 1;
+
   -- 9.2: direct SELECT on posts is denied
   begin
     select count(*) into n from public.posts;
@@ -152,6 +193,12 @@ begin
   begin
     perform * from public.get_post(anon_post);
     raise exception 'ANON TEST FAILED: anon role can call get_post';
+  exception when insufficient_privilege then
+    passed := passed + 1;
+  end;
+  begin
+    perform * from public.get_posts_in_bbox(-90, -180, 90, 180);
+    raise exception 'ANON TEST FAILED: anon role can call get_posts_in_bbox';
   exception when insufficient_privilege then
     passed := passed + 1;
   end;
