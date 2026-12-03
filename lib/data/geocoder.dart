@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'place_label.dart';
+import 'post_repository.dart';
 
 /// Nominatim client (CLAUDE.md rule 5): only called on explicit actions
 /// (posting a photo, pressing "Tìm"), at most 1 request per second,
@@ -36,6 +37,38 @@ class Geocoder {
       }
     });
     return completer.future;
+  }
+
+  static final Map<String, List<PlaceHit>> _searchCache = {};
+
+  /// Nominatim /search, Vietnam first (only when the user presses "Tìm").
+  /// Throws on network errors so the UI can say so.
+  Future<List<PlaceHit>> search(String query) async {
+    final q = query.trim();
+    if (q.length < 2) return const [];
+    final key = q.toLowerCase();
+    final cached = _searchCache[key];
+    if (cached != null) return cached;
+    final uri = Uri.parse('$baseUrl/search').replace(
+      queryParameters: {
+        'format': 'jsonv2',
+        'q': q,
+        'countrycodes': 'vn',
+        'accept-language': 'vi',
+        'limit': '10',
+      },
+    );
+    final res = await _throttled(
+      () => _http
+          .get(uri, headers: {'User-Agent': userAgent})
+          .timeout(const Duration(seconds: 10)),
+    );
+    if (res.statusCode != 200) {
+      throw http.ClientException('Nominatim ${res.statusCode}', uri);
+    }
+    final hits = parseNominatimSearch(jsonDecode(utf8.decode(res.bodyBytes)));
+    _searchCache[key] = hits;
+    return hits;
   }
 
   /// Short Vietnamese place name for a coordinate. Never throws: falls back
@@ -74,4 +107,34 @@ class Geocoder {
       return buildPlaceLabel(null, lat, lng);
     }
   }
+}
+
+/// Parses a Nominatim jsonv2 /search response (pure, unit tested).
+List<PlaceHit> parseNominatimSearch(Object? json) {
+  if (json is! List) return const [];
+  final out = <PlaceHit>[];
+  for (final item in json) {
+    if (item is! Map) continue;
+    final lat = double.tryParse('${item['lat']}');
+    final lng = double.tryParse('${item['lon']}');
+    final display = (item['display_name'] as String?)?.trim() ?? '';
+    if (lat == null || lng == null || display.isEmpty) continue;
+    final name = (item['name'] as String?)?.trim();
+    final label = (name != null && name.isNotEmpty)
+        ? name
+        : display.split(',').first.trim();
+    List<double>? bbox;
+    final bb = item['boundingbox'];
+    if (bb is List && bb.length == 4) {
+      final v = bb.map((e) => double.tryParse('$e')).toList();
+      if (!v.contains(null)) {
+        // Nominatim order: [south, north, west, east]
+        bbox = [v[0]!, v[2]!, v[1]!, v[3]!];
+      }
+    }
+    out.add(
+      PlaceHit(label: label, subtitle: display, lat: lat, lng: lng, bbox: bbox),
+    );
+  }
+  return out;
 }

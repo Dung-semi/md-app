@@ -11,6 +11,7 @@ import '../../features/auth/signup_screen.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/map/map_screen.dart';
+import '../../features/map/place_screen.dart';
 import '../../features/post/post_detail_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/shell/main_shell.dart';
@@ -26,6 +27,9 @@ class Routes {
   static const camera = '/camera';
   static const post = '/post/:id';
   static String postPath(String id) => '/post/$id';
+  static const place = '/place';
+  static String placePath(double lat, double lng) =>
+      '/place?lat=${lat.toStringAsFixed(6)}&lng=${lng.toStringAsFixed(6)}';
 }
 
 /// Notifies go_router to re-run redirects when auth state changes.
@@ -66,6 +70,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.post,
         builder: (_, state) =>
             PostDetailScreen(postId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.place,
+        builder: (_, state) => PlaceScreen(
+          lat: double.tryParse(state.uri.queryParameters['lat'] ?? '') ?? 0,
+          lng: double.tryParse(state.uri.queryParameters['lng'] ?? '') ?? 0,
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(shell: shell),

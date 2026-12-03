@@ -92,6 +92,52 @@ class PostDetail {
   );
 }
 
+/// Row from get_posts_in_bbox.
+class MapPin {
+  const MapPin({
+    required this.id,
+    required this.thumbPath,
+    required this.lat,
+    required this.lng,
+    required this.takenAt,
+  });
+
+  final String id;
+  final String thumbPath;
+  final double lat;
+  final double lng;
+  final DateTime takenAt;
+
+  factory MapPin.fromMap(Map<String, dynamic> m) => MapPin(
+    id: m['id'] as String,
+    thumbPath: m['thumb_path'] as String,
+    lat: (m['lat'] as num).toDouble(),
+    lng: (m['lng'] as num).toDouble(),
+    takenAt: DateTime.parse(m['taken_at'] as String),
+  );
+}
+
+/// A search result that can move the map: from MD labels or Nominatim.
+class PlaceHit {
+  const PlaceHit({
+    required this.label,
+    required this.lat,
+    required this.lng,
+    this.subtitle,
+    this.postCount,
+    this.bbox,
+  });
+
+  final String label;
+  final String? subtitle;
+  final double lat;
+  final double lng;
+  final int? postCount;
+
+  /// [south, west, north, east] when known (Nominatim).
+  final List<double>? bbox;
+}
+
 class NewPost {
   const NewPost({
     required this.full,
@@ -180,6 +226,80 @@ class PostRepository {
       );
       return [
         for (final r in rows as List) MyPost.fromMap(r as Map<String, dynamic>),
+      ];
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
+  /// Map pins in the visible area (no author info, max 300).
+  Future<List<MapPin>> postsInBbox({
+    required double minLat,
+    required double minLng,
+    required double maxLat,
+    required double maxLng,
+    bool friendsOnly = false,
+  }) async {
+    try {
+      final rows = await _client.rpc(
+        'get_posts_in_bbox',
+        params: {
+          'p_min_lat': minLat,
+          'p_min_lng': minLng,
+          'p_max_lat': maxLat,
+          'p_max_lng': maxLng,
+          'p_friends_only': friendsOnly,
+          'p_max_count': 300,
+        },
+      );
+      return [
+        for (final r in rows as List) MapPin.fromMap(r as Map<String, dynamic>),
+      ];
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
+  /// "Xem vị trí": posts within [radiusM] of a point, newest first.
+  Future<List<PostDetail>> postsAt(
+    double lat,
+    double lng, {
+    double radiusM = 50,
+    DateTime? before,
+    int count = 20,
+  }) async {
+    try {
+      final rows = await _client.rpc(
+        'get_posts_at',
+        params: {
+          'p_lat': lat,
+          'p_lng': lng,
+          'p_radius_m': radiusM,
+          'p_before': before?.toUtc().toIso8601String(),
+          'p_max_count': count,
+        },
+      );
+      return [
+        for (final r in rows as List)
+          PostDetail.fromMap(r as Map<String, dynamic>),
+      ];
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
+  /// "Trong MD" search results.
+  Future<List<PlaceHit>> searchPlaceLabels(String q) async {
+    try {
+      final rows = await _client.rpc('search_place_labels', params: {'p_q': q});
+      return [
+        for (final r in rows as List)
+          PlaceHit(
+            label: (r as Map)['place_label'] as String,
+            lat: (r['lat'] as num).toDouble(),
+            lng: (r['lng'] as num).toDouble(),
+            postCount: (r['post_count'] as num).toInt(),
+          ),
       ];
     } catch (e) {
       throw mapError(e);

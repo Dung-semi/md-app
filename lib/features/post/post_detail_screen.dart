@@ -1,15 +1,17 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/strings.dart';
 import '../../core/utils/time_format.dart';
 import '../../data/auth_repository.dart';
 import '../../data/post_repository.dart';
 import '../../data/providers.dart';
+import '../map/map_focus.dart';
+import 'post_widgets.dart';
 
-/// Chi tiết ảnh (SPEC 6.5). Comments, report and "Xem trên bản đồ" come in
-/// later phases.
+/// Chi tiết ảnh (SPEC 6.5). Comments and report come in phase 4.
 class PostDetailScreen extends ConsumerStatefulWidget {
   const PostDetailScreen({super.key, required this.postId});
   final String postId;
@@ -117,28 +119,15 @@ class _PostBody extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
 
-    final String author;
-    if (post.isAnonymous) {
-      author = post.isMine ? S.anonymousMine : S.anonymous;
-    } else {
-      author = post.authorShownName ?? S.anonymous;
-    }
+    final author = authorLabel(post);
 
     return ListView(
       children: [
         AspectRatio(
           aspectRatio: 1,
-          child: CachedNetworkImage(
-            imageUrl: repo.publicUrl(post.imagePath),
-            fit: BoxFit.cover,
-            placeholder: (_, _) => CachedNetworkImage(
-              imageUrl: repo.publicUrl(post.thumbPath),
-              fit: BoxFit.cover,
-            ),
-            errorWidget: (_, _, _) => ColoredBox(
-              color: scheme.surfaceContainerHighest,
-              child: const Icon(Icons.broken_image_outlined),
-            ),
+          child: PostImage(
+            fullUrl: repo.publicUrl(post.imagePath),
+            thumbUrl: repo.publicUrl(post.thumbPath),
           ),
         ),
         Padding(
@@ -180,6 +169,17 @@ class _PostBody extends ConsumerWidget {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.map_outlined),
+                label: const Text(S.viewOnMap),
+                onPressed: () {
+                  ref
+                      .read(mapFocusProvider.notifier)
+                      .focus(MapFocus(post.lat, post.lng));
+                  context.go(Routes.map);
+                },
               ),
             ],
           ),

@@ -109,10 +109,27 @@ class S {
   static const loadMore = 'Tải thêm';
   static const retry = 'Thử lại';
 
+  // Map
+  static const searchPlaceHint = 'Tìm địa điểm…';
+  static const search = 'Tìm';
+  static const filterAll = 'Tất cả';
+  static const filterFriends = 'Bạn bè';
+  static const inMd = 'Trong MD';
+  static const places = 'Địa điểm';
+  static String photoCount(int n) => '$n ảnh';
+  static const noResults = 'Không tìm thấy kết quả';
+  static const searchTooShort = 'Gõ ít nhất 2 ký tự';
+  static const geocoderFailed = 'Không tìm được địa điểm lúc này, thử lại sau';
+  static const myLocation = 'Vị trí của tôi';
+  static const locationUnavailable = 'Chưa lấy được vị trí của bạn';
+  static const viewOnMap = 'Xem trên bản đồ';
+  static const friendsFilterSoon =
+      'Bộ lọc Bạn bè sẽ có ảnh sau khi có tính năng kết bạn';
+  static const noPhotosHere = 'Chưa có ảnh nào ở đây';
+
   // Placeholders for later phases
   static const comingSoon = 'Sắp có';
   static const homeComingSoon = '"Gần bạn" sẽ có ở Giai đoạn 4.';
-  static const mapComingSoon = 'Bản đồ ảnh sẽ có ở Giai đoạn 3.';
   static const chatComingSoon = 'Nhắn tin sẽ có ở Giai đoạn 6.';
 
   // Me tab
