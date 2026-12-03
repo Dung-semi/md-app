@@ -54,6 +54,8 @@ class PostDetail {
     this.authorId,
     this.authorUsername,
     this.authorDisplayName,
+    this.distanceM,
+    this.commentCount,
   });
 
   final String id;
@@ -69,6 +71,12 @@ class PostDetail {
   final String? authorId;
   final String? authorUsername;
   final String? authorDisplayName;
+
+  /// Only from get_posts_at / get_nearby_posts.
+  final double? distanceM;
+
+  /// Only from get_nearby_posts.
+  final int? commentCount;
 
   String? get authorShownName =>
       (authorDisplayName != null && authorDisplayName!.trim().isNotEmpty)
@@ -89,6 +97,48 @@ class PostDetail {
     authorId: m['author_id'] as String?,
     authorUsername: m['author_username'] as String?,
     authorDisplayName: m['author_display_name'] as String?,
+    distanceM: (m['distance_m'] as num?)?.toDouble(),
+    commentCount: (m['comment_count'] as num?)?.toInt(),
+  );
+}
+
+/// Row from get_comments. Always named (SPEC 7.4). [canDelete] is about the
+/// caller only (own comment, or caller owns the post).
+class Comment {
+  const Comment({
+    required this.id,
+    required this.body,
+    required this.createdAt,
+    required this.authorId,
+    required this.authorUsername,
+    required this.isMine,
+    required this.canDelete,
+    this.authorDisplayName,
+  });
+
+  final String id;
+  final String body;
+  final DateTime createdAt;
+  final String authorId;
+  final String authorUsername;
+  final String? authorDisplayName;
+  final bool isMine;
+  final bool canDelete;
+
+  String get authorShownName =>
+      (authorDisplayName != null && authorDisplayName!.trim().isNotEmpty)
+      ? authorDisplayName!
+      : authorUsername;
+
+  factory Comment.fromMap(Map<String, dynamic> m) => Comment(
+    id: m['id'] as String,
+    body: m['body'] as String,
+    createdAt: DateTime.parse(m['created_at'] as String),
+    authorId: m['author_id'] as String,
+    authorUsername: m['author_username'] as String,
+    authorDisplayName: m['author_display_name'] as String?,
+    isMine: m['is_mine'] as bool,
+    canDelete: m['can_delete'] as bool,
   );
 }
 
@@ -288,6 +338,114 @@ class PostRepository {
     }
   }
 
+  /// For each radius, how many other people's posts are within it (capped).
+  Future<Map<double, int>> countNearby(
+    double lat,
+    double lng,
+    List<double> radiiM,
+  ) async {
+    try {
+      final rows = await _client.rpc(
+        'count_nearby_posts',
+        params: {'p_lat': lat, 'p_lng': lng, 'p_radii_m': radiiM, 'p_cap': 10},
+      );
+      return {
+        for (final r in rows as List)
+          ((r as Map)['radius_m'] as num).toDouble(): (r['post_count'] as num)
+              .toInt(),
+      };
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
+  /// "Gần bạn": other people's posts within [radiusM], newest first.
+  Future<List<PostDetail>> nearbyPosts(
+    double lat,
+    double lng,
+    double radiusM, {
+    DateTime? before,
+    int count = 20,
+  }) async {
+    try {
+      final rows = await _client.rpc(
+        'get_nearby_posts',
+        params: {
+          'p_lat': lat,
+          'p_lng': lng,
+          'p_radius_m': radiusM,
+          'p_before': before?.toUtc().toIso8601String(),
+          'p_max_count': count,
+        },
+      );
+      return [
+        for (final r in rows as List)
+          PostDetail.fromMap(r as Map<String, dynamic>),
+      ];
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
+  Future<List<Comment>> comments(
+    String postId, {
+    DateTime? after,
+    int count = 50,
+  }) async {
+    try {
+      final rows = await _client.rpc(
+        'get_comments',
+        params: {
+          'p_post_id': postId,
+          'p_after': after?.toUtc().toIso8601String(),
+          'p_max_count': count,
+        },
+      );
+      return [
+        for (final r in rows as List)
+          Comment.fromMap(r as Map<String, dynamic>),
+      ];
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
+  Future<void> addComment(String postId, String body) async {
+    try {
+      await _client.rpc(
+        'add_comment',
+        params: {'p_post_id': postId, 'p_body': body},
+      );
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
+  Future<void> deleteComment(String commentId) async {
+    try {
+      await _client.rpc('delete_comment', params: {'p_comment_id': commentId});
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
+  /// Returns false if the caller had already reported this target.
+  Future<bool> report(String targetType, String targetId, String reason) async {
+    try {
+      final r = await _client.rpc(
+        'report',
+        params: {
+          'p_target_type': targetType,
+          'p_target_id': targetId,
+          'p_reason': reason,
+        },
+      );
+      return r == true;
+    } catch (e) {
+      throw mapError(e);
+    }
+  }
+
   /// "Trong MD" search results.
   Future<List<PlaceHit>> searchPlaceLabels(String q) async {
     try {
@@ -345,6 +503,10 @@ class PostRepository {
       'account_banned': S.errBanned,
       'gps_inaccurate': S.errGpsInaccurate,
       'post_not_found': S.postNotFound,
+      'comment_not_found': S.commentNotFound,
+      'daily_comment_limit': S.errDailyCommentLimit,
+      'invalid_comment': S.commentInvalid,
+      'cannot_report_own': S.cannotReportOwn,
     };
     for (final c in codes.entries) {
       if (msg.contains(c.key)) return AppException(c.value);

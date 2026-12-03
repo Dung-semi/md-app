@@ -131,7 +131,44 @@ class S {
 
   // Placeholders for later phases
   static const comingSoon = 'Sắp có';
-  static const homeComingSoon = '"Gần bạn" sẽ có ở Giai đoạn 4.';
+  // Gần bạn
+  static const nearby = 'Gần bạn';
+  static const swipeUpNearby = 'Vuốt lên để xem ảnh gần bạn';
+  static const nearbyNeedLocation =
+      'Cho phép vị trí để xem ảnh mọi người chụp quanh bạn.';
+  static const nearbyServiceOff = 'Hãy bật vị trí (GPS) để xem ảnh gần bạn.';
+  static const nearbyEmpty = 'Chưa có ảnh nào gần bạn. Hãy là người đầu tiên!';
+  static const nearbyEnd = 'Hết ảnh gần bạn rồi';
+  static const locating = 'Đang lấy vị trí…';
+  static String commentCount(int n) => '$n bình luận';
+
+  // Bình luận + báo cáo
+  static const comments = 'Bình luận';
+  static const noComments = 'Chưa có bình luận nào';
+  static const commentHint = 'Viết bình luận…';
+  static const send = 'Gửi';
+  static const copy = 'Sao chép';
+  static const deleteComment = 'Xóa bình luận';
+  static const deleteCommentConfirm = 'Xóa bình luận này?';
+  static const commentDeleted = 'Đã xóa bình luận';
+  static const commentNotFound = 'Bình luận không còn nữa';
+  static const commentInvalid = 'Bình luận cần 1–500 ký tự';
+  static const errDailyCommentLimit =
+      'Bạn đã viết 100 bình luận hôm nay. Mai viết tiếp nhé';
+  static const report = 'Báo cáo';
+  static const reportPostTitle = 'Báo cáo ảnh này?';
+  static const reportCommentTitle = 'Báo cáo bình luận này?';
+  static const reportReasons = <String>[
+    'Nội dung nhạy cảm',
+    'Bạo lực hoặc gây sợ hãi',
+    'Quấy rối, xúc phạm',
+    'Lộ thông tin cá nhân',
+    'Spam',
+    'Khác',
+  ];
+  static const reported = 'Đã báo cáo. Cảm ơn bạn!';
+  static const alreadyReported = 'Bạn đã báo cáo mục này rồi';
+  static const cannotReportOwn = 'Không thể báo cáo nội dung của chính bạn';
   static const chatComingSoon = 'Nhắn tin sẽ có ở Giai đoạn 6.';
 
   // Me tab
