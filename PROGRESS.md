@@ -1,9 +1,9 @@
 # Tiến độ MD
 
-## Đang ở: Giai đoạn 3 xong — chờ người dùng bảo "Sang Giai đoạn 4"
+## Đang ở: Giai đoạn 4 — Trang chính, bình luận, báo cáo (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- (không có)
+- GĐ4: migration `20261206000001_nearby_comments_reports.sql` đã chạy, kiểm thử ẩn danh PASSED (33 checks). App xong: Trang chính PageView dọc (trang 0 = ảnh 24h + nút chụp, vuốt lên = "Gần bạn"), chi tiết ảnh có bình luận + báo cáo. Claude đã thử trên máy: Gần bạn trống (1 tài khoản), gửi/xóa bình luận được. CHỜ người dùng thử với 3–4 tài khoản theo "Xong khi".
 
 ## Đã xong
 - [x] 2026-12-04 — Giai đoạn 3 — Bản đồ + tìm kiếm (người dùng đã thử 9 bước trên điện thoại, đều được): bản đồ vector OpenFreeMap (flutter_map), ghim ảnh tròn + gom cụm, "Xem vị trí" 50 m, "Xem trên bản đồ", nút ◎, tìm kiếm khi bấm Tìm (Nominatim + "Trong MD" bỏ dấu), bộ lọc Bạn bè (rỗng tới GĐ5). Migration `20261205000001_map_search.sql` đã chạy; kiểm thử ẩn danh PASSED (19 checks). Thêm theo yêu cầu: Trang chính đặt nút chụp tròn kiểu Locket dưới ảnh (SPEC 6.2 đã sửa).
@@ -20,6 +20,7 @@
   - Git: email repo = `184264259+Dung-semi@users.noreply.github.com` (đã viết lại các commit cũ trước khi push). Remote: `https://github.com/Dung-semi/md-app.git` (công khai).
 
 ## Quyết định kỹ thuật
+- 2026-12-04 (GĐ4): "Gần bạn" = 2 RPC: `count_nearby_posts` (đếm tối đa 10 ảnh cho từng bán kính trong `app_config.nearby_radii_m`) → app chọn bán kính nhỏ nhất có ≥10 ảnh (`Nearby.pickRadius`, có unit test) → `get_nearby_posts` (mới nhất trước, 20/lần, loại ảnh của mình, kèm khoảng cách + số bình luận). Trang chính không tự xin quyền vị trí, chỉ khi bấm "Cho phép vị trí". `comments`/`reports` không cấp quyền bảng, mọi thao tác qua RPC (`get_comments`, `add_comment`, `delete_comment`, `report`); `can_delete` chỉ nói về người gọi, không có cờ "tác giả". Trigger trên `reports` ẩn khi đủ 3 người. Lý do báo cáo chọn từ danh sách cố định.
 - 2026-12-04 (GĐ3): bản đồ dùng `flutter_map` 7 + `vector_map_tiles` 8 (vẽ style OpenFreeMap liberty bằng Flutter, không platform view) + `flutter_map_marker_cluster` 1.4. Bỏ `maplibre_gl` (platform view đứng hình, khó gỡ lỗi trên A05s). `vector_map_tiles` 8 bắt buộc flutter_map ^7 (bản 10 còn beta). Ghim = ảnh thumb tròn, cụm = tròn xanh có số; bấm cụm zoom vào vùng, bấm ghim mở "Xem vị trí" 50 m. Tìm kiếm: `search_place_labels` bỏ dấu bằng `unaccent` (hàm `_fold`) + Nominatim `/search` (countrycodes=vn, limit 10) chỉ khi bấm Tìm. Bộ lọc "Bạn bè" trả rỗng tới GĐ5.
 - 2026-12-03 (GĐ2): camera 0.12 (khung vuông = cắt giữa), geolocator 14 (`isMocked`, chỉ quyền khi dùng app), xử lý ảnh: flutter_image_compress giải mã + xoay theo EXIF → gói `image` cắt vuông 1080/360 (isolate) → WebP q75→35 tới khi ≤200 KB, thumb q70; EXIF bị bỏ. NSFW: nsfw_detector_flutter `NsfwDetector.load(threshold)` + `detectNSFWFromBytes` trên ảnh 360; lỗi mô hình thì cho qua (còn báo cáo). Nominatim: 1 lần `/reverse` mỗi ảnh lúc đăng, hàng đợi ≥1,1 s, cache, User-Agent `MDApp/1.0.0 (https://github.com/Dung-semi/md-app)`. Tên file Storage: `full/<uuid>.webp` + `thumb/<uuid>.webp` cùng uuid. Xóa ảnh: RPC `delete_post` trả đường dẫn → app xóa qua Storage API.
 - 2026-12-03: Flutter đặt ở gốc repo; package `com.dungsemi.md`; minSdk 26. Flutter 3.50 tách Material sang gói `material_ui` → import `package:material_ui/material_ui.dart`.
