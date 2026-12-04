@@ -1,11 +1,12 @@
 # Tiến độ MD
 
-## Đang ở: Giai đoạn 7 — Thông báo (đang làm)
+## Đang ở: Giai đoạn 8 — Widget (chưa bắt đầu)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- GĐ7: code + server đã xong (migration notifications, Edge Function `push`, secret FCM, 2 webhook `push_messages`/`push_notifications`). Claude đã tự kiểm tra trên điện thoại ngày 2026-12-04: push lời mời kết bạn, tin nhắn (app nền + app tắt hẳn, bấm vào mở đúng chat), bình luận (bấm mở đúng ảnh), không báo khi đang mở đúng chat, danh sách 🔔 + huy hiệu. Còn chờ: người dùng xác nhận anonymity test 49 checks và đồng ý đóng GĐ7.
+- (không có)
 
 ## Đã xong
+- [x] 2026-12-04 — Giai đoạn 7 — Thông báo (người dùng nhờ Claude tự kiểm tra và đã đồng ý đóng): bảng `notifications` + `device_tokens`, trigger tạo thông báo (bình luận → chủ ảnh, lời mời, chấp nhận), Edge Function `push` gửi FCM, 2 Database Webhook (`messages`, `notifications`), màn hình 🔔 + huy hiệu, xin quyền thông báo có giải thích, bấm push mở đúng màn hình, không báo khi đang mở đúng chat, đăng xuất thì gỡ token. Migration `20261210000001_notifications.sql` đã chạy; kiểm thử ẩn danh PASSED (49 checks). Kiểm tra trên điện thoại với `mdtest_b`: push lời mời, tin nhắn (app nền + app tắt hẳn), bình luận. Hiện đang là bạn với `mdtest_b`; bình luận thử đã xóa.
 - [x] 2026-12-04 — Giai đoạn 6 — Nhắn tin (người dùng nhờ Claude tự kiểm tra và đã đồng ý đóng): tab Tin nhắn (bạn bè + cuộc trò chuyện cũ, tin cuối, giờ, số chưa đọc, huy hiệu ở tab), màn hình chat (chỉ chữ, tin mới ở dưới, kéo lên tải 30 tin cũ, ngăn cách theo ngày, Realtime, đánh dấu đã đọc khi mở), hủy kết bạn thì không gửi được nhưng vẫn xem tin cũ. Migration `20261209000001_messages.sql` đã chạy; kiểm thử ẩn danh PASSED (45 checks). Kiểm tra đầu-cuối với `mdtest_b` (REST) + điện thoại.
 - [x] 2026-12-04 — Giai đoạn 5 — Bạn bè (người dùng nhờ Claude tự kiểm tra và đã đồng ý đóng): tìm theo username, lời mời (gửi/chấp nhận/từ chối/hủy) + huy hiệu ở tab Tôi, danh sách bạn, trang cá nhân người khác (bạn bè: bản đồ nhỏ "Những nơi đã chụp" + lưới, chỉ ảnh công khai; người lạ: chỉ tên), bộ lọc Bạn bè trên bản đồ, bấm tên tác giả/người bình luận mở trang, đổi tên hiển thị. Migration `20261208000001_friends.sql` đã chạy; kiểm thử ẩn danh PASSED (40 checks). Kiểm tra đầu-cuối bằng `mdtest_b` qua API + trên điện thoại; dữ liệu thử đã xóa, đã hủy kết bạn.
 - [x] 2026-12-04 — Giai đoạn 4 — Trang chính, bình luận, báo cáo (người dùng nhờ Claude tự kiểm tra và đã đồng ý đóng): "Gần bạn" PageView dọc + bán kính mở rộng, bình luận (viết/xóa, 100/ngày), báo cáo (3 người → ẩn), khóa tài khoản, thêm theo yêu cầu: tim + chạm 2 lần + tải ảnh về máy. Migrations `20261206000001_nearby_comments_reports.sql`, `20261207000001_likes.sql` đã chạy; kiểm thử ẩn danh PASSED (35 checks). Kiểm tra đầu-cuối bằng tài khoản thử `mdtest_b` qua API + trên điện thoại; dữ liệu thử đã xóa (tài khoản còn).
