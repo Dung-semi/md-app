@@ -8,6 +8,7 @@ import 'auth_repository.dart';
 import 'friend_repository.dart';
 import 'geocoder.dart';
 import 'message_repository.dart';
+import 'notification_repository.dart';
 import 'post_repository.dart';
 import 'profile_repository.dart';
 
@@ -120,3 +121,21 @@ final incomingMessagesProvider = StreamProvider<IncomingMessage>((ref) {
   });
   return ctrl.stream;
 });
+
+final notificationRepositoryProvider = Provider<NotificationRepository>(
+  (ref) => NotificationRepository(ref.watch(supabaseClientProvider)),
+);
+
+/// 🔔 list (SPEC 6.10). Invalidated on push, resume and after reading.
+final notificationsProvider = FutureProvider<List<AppNotification>>((
+  ref,
+) async {
+  ref.watch(authStateProvider.select((s) => s.value?.session?.user.id));
+  return ref.watch(notificationRepositoryProvider).list();
+});
+
+final unreadNotificationCountProvider = Provider<int>(
+  (ref) =>
+      ref.watch(notificationsProvider).value?.where((n) => n.unread).length ??
+      0,
+);

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/strings.dart';
+import '../notifications/notifications_screen.dart';
 import '../../core/utils/nearby.dart';
 import '../../core/utils/time_format.dart';
 import '../../core/widgets/md_logo.dart';
@@ -225,6 +226,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Text(S.appName, style: TextStyle(fontWeight: FontWeight.w700)),
           ],
         ),
+        actions: const [NotificationBell(), SizedBox(width: 4)],
       ),
       floatingActionButton: _page == 0
           ? null

@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/push/push_provider.dart';
 import '../../core/strings.dart';
 import '../../data/providers.dart';
 
@@ -24,9 +26,51 @@ class _MainShellState extends ConsumerState<MainShell> {
   void initState() {
     super.initState();
     _life = AppLifecycleListener(
-      onResume: () => ref.invalidate(conversationsProvider),
+      onResume: () {
+        ref.invalidate(conversationsProvider);
+        ref.invalidate(notificationsProvider);
+      },
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startPush());
   }
+
+  /// SPEC 11: register for push after sign-in; ask for the Android 13+
+  /// permission once, with an explanation, not at app start.
+  Future<void> _startPush() async {
+    final push = ref.read(pushServiceProvider);
+    try {
+      await push.start();
+    } catch (_) {
+      return; // Firebase unavailable on this device
+    }
+    if (!mounted || await push.notificationsEnabled()) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_askedKey) ?? false) return;
+    await prefs.setBool(_askedKey, true);
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.notifications_active_outlined),
+        title: const Text(S.pushAskTitle),
+        content: const Text(S.pushAskBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(S.notNow),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(S.allow),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await push.requestPermission();
+  }
+
+  static const _askedKey = 'push_permission_asked_v1';
 
   @override
   void dispose() {

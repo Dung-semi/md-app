@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/push/push_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/strings.dart';
 import '../../data/auth_repository.dart';
@@ -29,6 +30,7 @@ class ProfileScreen extends ConsumerWidget {
       ),
     );
     if (ok != true) return;
+    await ref.read(pushServiceProvider).unregister();
     try {
       await ref.read(authRepositoryProvider).signOut();
     } on AppException catch (e) {

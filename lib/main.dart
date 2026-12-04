@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -14,6 +15,12 @@ Future<void> main() async {
     runApp(const _MissingConfigApp());
     return;
   }
+
+  // Push notifications. If Firebase fails (no Play services), the app
+  // still works, just without push.
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {}
 
   // Session is persisted on the device, so the user stays logged in.
   await Supabase.initialize(

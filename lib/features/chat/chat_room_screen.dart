@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/push/push_routes.dart';
 import '../../core/router/app_router.dart';
 import '../../core/strings.dart';
 import '../../core/utils/time_format.dart';
@@ -38,6 +39,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   @override
   void initState() {
     super.initState();
+    ActiveChat.userId = widget.userId;
     _scroll.addListener(_onScroll);
     _life = AppLifecycleListener(onResume: _refreshNewest);
     _load();
@@ -45,6 +47,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
   @override
   void dispose() {
+    if (ActiveChat.userId == widget.userId) ActiveChat.userId = null;
     _life.dispose();
     _scroll.dispose();
     _text.dispose();

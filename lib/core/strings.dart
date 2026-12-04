@@ -201,6 +201,15 @@ class S {
   static const reported = 'Đã báo cáo. Cảm ơn bạn!';
   static const alreadyReported = 'Bạn đã báo cáo mục này rồi';
   static const cannotReportOwn = 'Không thể báo cáo nội dung của chính bạn';
+  // Notifications
+  static const notifications = 'Thông báo';
+  static const noNotifications = 'Chưa có thông báo nào.';
+  static const pushAskTitle = 'Bật thông báo?';
+  static const pushAskBody =
+      'MD sẽ báo khi bạn bè nhắn tin, có người bình luận ảnh của bạn, hoặc có lời mời kết bạn.';
+  static const allow = 'Cho phép';
+  static const notNow = 'Để sau';
+
   // Chat
   static const noConversations =
       'Chưa có cuộc trò chuyện. Kết bạn để nhắn tin.';

@@ -15,6 +15,7 @@ import '../../features/chat/chat_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/map/map_screen.dart';
 import '../../features/map/place_screen.dart';
+import '../../features/notifications/notifications_screen.dart';
 import '../../features/post/post_detail_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/shell/main_shell.dart';
@@ -36,6 +37,7 @@ class Routes {
   static const friends = '/friends';
   static const user = '/user/:id';
   static String userPath(String id) => '/user/$id';
+  static const notifications = '/notifications';
   static const chatRoom = '/chat/:id';
   static String chatPath(String userId) => '/chat/$userId';
 }
@@ -75,6 +77,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Full-screen routes above the tab bar.
       GoRoute(path: Routes.camera, builder: (_, _) => const CameraScreen()),
       GoRoute(path: Routes.friends, builder: (_, _) => const FriendsScreen()),
+      GoRoute(
+        path: Routes.notifications,
+        builder: (_, _) => const NotificationsScreen(),
+      ),
       GoRoute(
         path: Routes.user,
         builder: (_, state) =>
