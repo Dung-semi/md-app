@@ -3,7 +3,7 @@
 ## Đang ở: Giai đoạn 6 — Nhắn tin (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- GĐ6: migration `20261209000001_messages.sql` + app chat đã commit và cài lên điện thoại. Bước tiếp: người dùng chạy migration + `anonymity_test.sql` (mong đợi PASSED 45 checks) → Claude kết bạn lại với `mdtest_b`, nhắn qua lại (script REST + điện thoại), kiểm tra tin hiện ngay, chưa đọc, hủy kết bạn thì không gửi được → dọn dữ liệu, xin đóng GĐ6.
+- GĐ6: đã xong và Claude đã tự kiểm tra (migration messages đã chạy, kiểm thử ẩn danh PASSED 45 checks; đầu-cuối với `mdtest_b` qua REST + điện thoại: tin từ máy kia hiện ngay trong chat đang mở (Realtime), gửi từ điện thoại tới được, mở chat thì đánh dấu đã đọc, huy hiệu chưa đọc ở danh sách + tab, hủy kết bạn → máy chủ từ chối `not_friends`, app hiện "không gửi được", tin cũ vẫn xem được). Đã hủy kết bạn; 4 tin thử còn trong DB (không có RPC xóa tin; xóa tài khoản `mdtest_b` thì tin mất theo). Chờ người dùng đồng ý đóng GĐ6.
 
 ## Đã xong
 - [x] 2026-12-04 — Giai đoạn 5 — Bạn bè (người dùng nhờ Claude tự kiểm tra và đã đồng ý đóng): tìm theo username, lời mời (gửi/chấp nhận/từ chối/hủy) + huy hiệu ở tab Tôi, danh sách bạn, trang cá nhân người khác (bạn bè: bản đồ nhỏ "Những nơi đã chụp" + lưới, chỉ ảnh công khai; người lạ: chỉ tên), bộ lọc Bạn bè trên bản đồ, bấm tên tác giả/người bình luận mở trang, đổi tên hiển thị. Migration `20261208000001_friends.sql` đã chạy; kiểm thử ẩn danh PASSED (40 checks). Kiểm tra đầu-cuối bằng `mdtest_b` qua API + trên điện thoại; dữ liệu thử đã xóa, đã hủy kết bạn.

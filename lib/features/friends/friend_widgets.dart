@@ -39,6 +39,7 @@ Future<Relation?> runFriendAction(
     final r = await action(ref.read(friendRepositoryProvider));
     ref.invalidate(friendsProvider);
     ref.invalidate(friendRequestsProvider);
+    ref.invalidate(conversationsProvider);
     return r;
   } on AppException catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(e.message)));
