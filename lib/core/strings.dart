@@ -144,6 +144,9 @@ class S {
   static const comingSoon = 'Sắp có';
   // Gần bạn
   static const nearby = 'Gần bạn';
+  static const mapLoading = 'Đang tải bản đồ…';
+  static const shootNow = 'Chụp ngay';
+  static const openMap = 'Mở bản đồ';
   static const swipeUpNearby = 'Vuốt lên để xem ảnh gần bạn';
   static const nearbyNeedLocation =
       'Cho phép vị trí để xem ảnh mọi người chụp quanh bạn.';

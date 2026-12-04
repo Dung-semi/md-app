@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ui/press_feedback.dart';
 import '../../core/push/push_routes.dart';
 import '../../core/router/app_router.dart';
 import '../../core/strings.dart';
@@ -132,6 +133,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   Future<void> _send() async {
     final body = _text.text.trim();
     if (body.isEmpty) return;
+    tapHaptic();
     final temp = ChatMessage(
       id: 'tmp-${_tmp++}',
       fromMe: true,

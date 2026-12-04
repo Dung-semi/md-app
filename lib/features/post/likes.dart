@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ui/press_feedback.dart';
 import '../../data/auth_repository.dart';
 import '../../data/post_repository.dart';
 import '../../data/providers.dart';
@@ -82,6 +83,7 @@ class LikeButton extends ConsumerWidget {
       onTap: s == null
           ? null
           : () async {
+              if (!liked) tapHaptic();
               final err = await ref
                   .read(likesProvider.notifier)
                   .setLiked(postId, !liked);
@@ -96,8 +98,12 @@ class LikeButton extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+              duration: const Duration(milliseconds: 450),
+              reverseDuration: const Duration(milliseconds: 120),
+              transitionBuilder: (c, a) => ScaleTransition(
+                scale: CurvedAnimation(parent: a, curve: Curves.elasticOut),
+                child: c,
+              ),
               child: Icon(
                 liked ? Icons.favorite : Icons.favorite_border,
                 key: ValueKey(liked),
@@ -151,6 +157,7 @@ class _DoubleTapLikeState extends ConsumerState<DoubleTapLike>
   }
 
   Future<void> _like() async {
+    tapHaptic();
     unawaited(_anim.forward(from: 0));
     final err = await ref
         .read(likesProvider.notifier)

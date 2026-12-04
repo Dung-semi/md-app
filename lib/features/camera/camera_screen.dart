@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ui/press_feedback.dart';
 import '../../core/strings.dart';
 import '../../core/utils/post_rules.dart';
 import '../../data/local_store.dart';
@@ -230,6 +231,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
   Future<void> _shoot() async {
     final ctrl = _ctrl;
     if (_busy || ctrl == null || !ctrl.value.isInitialized) return;
+    tapHaptic();
     if (_gate != GpsGate.ok) {
       _snack(_gateText(_gate));
       return;
@@ -382,10 +384,12 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   const SizedBox(width: 48),
-                  _ShutterButton(
-                    enabled: ok && ctrl != null && !_busy,
-                    busy: _busy,
-                    onTap: _shoot,
+                  PressScale(
+                    child: _ShutterButton(
+                      enabled: ok && ctrl != null && !_busy,
+                      busy: _busy,
+                      onTap: _shoot,
+                    ),
                   ),
                   IconButton(
                     iconSize: 32,

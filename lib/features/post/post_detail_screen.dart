@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ui/press_feedback.dart';
 import '../../core/router/app_router.dart';
 import '../../core/strings.dart';
 import '../../core/utils/time_format.dart';
@@ -93,6 +94,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
   Future<void> _send() async {
     final body = _input.text.trim();
     if (body.isEmpty || body.length > _commentMax || _sending) return;
+    tapHaptic();
     setState(() => _sending = true);
     try {
       await _repo.addComment(widget.postId, body);

@@ -279,7 +279,18 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final repo = ref.watch(postRepositoryProvider);
 
     if (center == null || style.isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text(S.mapLoading),
+            ],
+          ),
+        ),
+      );
     }
     if (style.hasError) {
       return Scaffold(
@@ -369,6 +380,24 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ),
             ],
           ),
+          // Keeps the status bar readable over the light map.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.paddingOf(context).top + 16,
+            child: const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x99000000), Color(0x00000000)],
+                  ),
+                ),
+              ),
+            ),
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -389,7 +418,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       elevation: 2,
                       borderRadius: BorderRadius.circular(20),
                       child: SegmentedButton<bool>(
-                        showSelectedIcon: false,
+                        style: SegmentedButton.styleFrom(
+                          selectedBackgroundColor: scheme.primary,
+                          selectedForegroundColor: scheme.onPrimary,
+                        ),
                         segments: const [
                           ButtonSegment(value: false, label: Text(S.filterAll)),
                           ButtonSegment(

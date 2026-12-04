@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/strings.dart';
+import '../../core/ui/press_feedback.dart';
 import '../notifications/notifications_screen.dart';
 import '../../core/utils/nearby.dart';
 import '../../core/utils/time_format.dart';
@@ -240,7 +241,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           itemCount: 1 + nearbyPages,
           onPageChanged: _onPageChanged,
           itemBuilder: (context, i) {
-            if (i == 0) return _MyPage(onShutter: _openCamera);
+            if (i == 0) {
+              return _MyPage(
+                onShutter: _openCamera,
+                onSeeNearby: () => _pages.nextPage(
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeOutCubic,
+                ),
+              );
+            }
             if (_posts.isEmpty) return _statusPage();
             if (i - 1 < _posts.length) {
               final p = _posts[i - 1];
@@ -286,7 +295,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         if (_error != null) {
           return _Status(text: _error!, action: S.retry, onAction: _initNearby);
         }
-        return const _Status(text: S.nearbyEmpty, icon: Icons.explore_outlined);
+        return _Status(
+          text: S.nearbyEmpty,
+          icon: Icons.explore_outlined,
+          action: S.shootNow,
+          onAction: _openCamera,
+          action2: S.openMap,
+          onAction2: () => context.go(Routes.map),
+        );
     }
   }
 }
@@ -296,8 +312,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 // -----------------------------------------------------------------------------
 
 class _MyPage extends ConsumerWidget {
-  const _MyPage({required this.onShutter});
+  const _MyPage({required this.onShutter, required this.onSeeNearby});
   final VoidCallback onShutter;
+  final VoidCallback onSeeNearby;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -400,12 +417,32 @@ class _MyPage extends ConsumerWidget {
               const Spacer(),
               _ShutterButton(onPressed: onShutter),
               const Spacer(),
-              Icon(Icons.keyboard_arrow_up, color: scheme.onSurfaceVariant),
-              Text(
-                S.swipeUpNearby,
-                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+              InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: onSeeNearby,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.keyboard_arrow_up,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      Text(
+                        S.swipeUpNearby,
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
             ],
           ),
         );
@@ -591,8 +628,12 @@ class _Status extends StatelessWidget {
     this.onAction,
     this.busy = false,
     this.icon = Icons.location_on_outlined,
+    this.action2,
+    this.onAction2,
   });
   final String text;
+  final String? action2;
+  final VoidCallback? onAction2;
   final String? action;
   final VoidCallback? onAction;
   final bool busy;
@@ -625,6 +666,16 @@ class _Status extends StatelessWidget {
                 child: Text(action!),
               ),
             ],
+            if (action2 != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(160, 48),
+                ),
+                onPressed: onAction2,
+                child: Text(action2!),
+              ),
+            ],
           ],
         ),
       ),
@@ -644,24 +695,29 @@ class _ShutterButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: S.takePhoto,
-      child: Container(
-        width: size,
-        height: size,
-        padding: EdgeInsets.all(size * 0.07),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: scheme.secondary, width: size * 0.045),
-        ),
-        child: Material(
-          color: scheme.secondary,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            child: Icon(
-              Icons.camera_alt_rounded,
-              size: size * 0.39,
-              color: scheme.onSecondary,
+      child: PressScale(
+        child: Container(
+          width: size,
+          height: size,
+          padding: EdgeInsets.all(size * 0.07),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: scheme.secondary, width: size * 0.045),
+          ),
+          child: Material(
+            color: scheme.secondary,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                tapHaptic();
+                onPressed();
+              },
+              child: Icon(
+                Icons.camera_alt_rounded,
+                size: size * 0.39,
+                color: scheme.onSecondary,
+              ),
             ),
           ),
         ),
