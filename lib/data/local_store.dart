@@ -6,6 +6,7 @@ class LocalStore {
   static const _kLastLng = 'last_lng';
   static const _kLastAt = 'last_loc_at';
   static const _kLocationNoticeSeen = 'location_notice_seen';
+  static const _kWelcomeSeen = 'welcome_seen';
 
   /// Saves the last known location (used later by "Gần bạn" and the widget).
   static Future<void> saveLastLocation(double lat, double lng) async {
@@ -22,6 +23,12 @@ class LocalStore {
     if (lat == null || lng == null) return null;
     return (lat: lat, lng: lng);
   }
+
+  static Future<bool> welcomeSeen() async =>
+      (await SharedPreferences.getInstance()).getBool(_kWelcomeSeen) ?? false;
+
+  static Future<void> setWelcomeSeen() async =>
+      (await SharedPreferences.getInstance()).setBool(_kWelcomeSeen, true);
 
   static Future<bool> locationNoticeSeen() async =>
       (await SharedPreferences.getInstance()).getBool(_kLocationNoticeSeen) ??

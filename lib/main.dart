@@ -9,6 +9,8 @@ import 'core/strings.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widget/widget_background.dart';
 import 'core/widget/widget_bridge.dart';
+import 'data/local_store.dart';
+import 'features/auth/welcome_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +37,8 @@ Future<void> main() async {
   // so only one Supabase client ever rotates the refresh token.
   WidgetBridge.registerMain(Supabase.instance.client);
   scheduleWidgetRefresh();
+
+  WelcomeScreen.seen = await LocalStore.welcomeSeen();
 
   runApp(const ProviderScope(child: MdApp()));
 }

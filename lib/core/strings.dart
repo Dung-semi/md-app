@@ -21,6 +21,18 @@ class S {
   static const usernameHint = '3–20 ký tự: a-z, 0-9, _';
   static const displayName = 'Tên hiển thị (không bắt buộc)';
   static const noAccount = 'Chưa có tài khoản? Đăng ký';
+  static const welcomeSkip = 'Bỏ qua';
+  static const welcomeNext = 'Tiếp';
+  static const welcomeStart = 'Bắt đầu';
+  static const welcome1Title = 'Chụp khoảnh khắc';
+  static const welcome1Body =
+      'Một chạm là chụp, ảnh vuông, chụp ngay trong app.';
+  static const welcome2Title = 'Ảnh lên bản đồ';
+  static const welcome2Body =
+      'Mỗi ảnh được ghim đúng nơi bạn chụp. Bạn bè thấy bạn đã đi những đâu.';
+  static const welcome3Title = 'Xem ảnh gần bạn';
+  static const welcome3Body =
+      'Vuốt lên để xem mọi người chụp gì quanh đây. Muốn kín đáo thì đăng ẩn danh.';
   static const tryAsGuest = 'Dùng thử, không cần đăng ký';
   static const guestName = 'Khách';
   static const guestBanner = 'Bạn đang dùng thử';

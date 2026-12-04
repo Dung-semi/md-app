@@ -10,6 +10,7 @@ import '../../features/friends/user_profile_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/camera/camera_screen.dart';
 import '../../features/auth/signup_screen.dart';
+import '../../features/auth/welcome_screen.dart';
 import '../../features/chat/chat_room_screen.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/home/home_screen.dart';
@@ -24,6 +25,7 @@ class Routes {
   const Routes._();
   static const login = '/login';
   static const signup = '/signup';
+  static const welcome = '/welcome';
   static const home = '/home';
   static const map = '/map';
   static const chat = '/chat';
@@ -66,7 +68,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final loggedIn = auth.currentSession != null;
       final loc = state.matchedLocation;
-      final onAuthPage = loc == Routes.login || loc == Routes.signup;
+      final onAuthPage =
+          loc == Routes.login || loc == Routes.signup || loc == Routes.welcome;
+      if (!loggedIn && !WelcomeScreen.seen && loc != Routes.welcome) {
+        return Routes.welcome;
+      }
       if (!loggedIn && !onAuthPage) return Routes.login;
       if (loggedIn && onAuthPage) return Routes.home;
       return null;
@@ -74,6 +80,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
       GoRoute(path: Routes.signup, builder: (_, _) => const SignupScreen()),
+      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
       // Full-screen routes above the tab bar.
       GoRoute(path: Routes.camera, builder: (_, _) => const CameraScreen()),
       GoRoute(path: Routes.friends, builder: (_, _) => const FriendsScreen()),
