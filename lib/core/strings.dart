@@ -21,6 +21,17 @@ class S {
   static const usernameHint = '3–20 ký tự: a-z, 0-9, _';
   static const displayName = 'Tên hiển thị (không bắt buộc)';
   static const noAccount = 'Chưa có tài khoản? Đăng ký';
+  static const tryAsGuest = 'Dùng thử, không cần đăng ký';
+  static const guestName = 'Khách';
+  static const guestBanner = 'Bạn đang dùng thử';
+  static const guestBannerHint =
+      'Tài khoản khách sẽ mất khi đăng xuất. Tạo tài khoản thật để giữ lâu dài.';
+  static const guestCreateAccount = 'Tạo tài khoản thật';
+  static const guestLogoutConfirm = 'Thoát tài khoản khách?';
+  static const guestLogoutWarning =
+      'Bạn sẽ không vào lại được tài khoản khách này. Ảnh, bạn bè và tin nhắn của nó sẽ không chuyển sang tài khoản thật.';
+  static const guestLeave = 'Thoát';
+  static const usernameReserved = 'Tên bắt đầu bằng khach_ dành cho khách';
   static const haveAccount = 'Đã có tài khoản? Đăng nhập';
   static const tagline = 'Chụp xong là lên bản đồ';
   static const checkingUsername = 'Đang kiểm tra…';
@@ -43,6 +54,7 @@ class S {
   static const errNetwork = 'Không kết nối được. Kiểm tra mạng rồi thử lại';
   static const errTooManyRequests =
       'Thử quá nhiều lần, đợi một lát rồi thử lại';
+  static const errGuestDisabled = 'Chế độ dùng thử đang tắt, hãy đăng ký';
   static const errSignupFailed =
       'Không tạo được tài khoản. Có thể tên người dùng đã có người dùng';
   static const errUnknown = 'Có lỗi xảy ra, thử lại sau';

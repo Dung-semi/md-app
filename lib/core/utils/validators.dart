@@ -13,9 +13,14 @@ class Validators {
   /// Lower-cases and trims what the user typed.
   static String normalizeUsername(String input) => input.trim().toLowerCase();
 
+  /// Auto-generated guest usernames start with this (SPEC 6.1).
+  static const guestPrefix = 'khach_';
+
   static String? username(String? input) {
     final v = normalizeUsername(input ?? '');
-    return _usernameRe.hasMatch(v) ? null : S.usernameInvalid;
+    if (!_usernameRe.hasMatch(v)) return S.usernameInvalid;
+    if (v.startsWith(guestPrefix)) return S.usernameReserved;
+    return null;
   }
 
   static String? email(String? input) {

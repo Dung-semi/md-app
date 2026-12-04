@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -71,6 +72,33 @@ class AuthRepository {
     }
   }
 
+  /// True for a "Dùng thử" (anonymous) account.
+  bool get isGuest => _client.auth.currentUser?.isAnonymous ?? false;
+
+  /// "Dùng thử": a fresh anonymous account with a generated username
+  /// (SPEC 6.1). Retries a few times if the username is taken.
+  Future<void> signInAsGuest() async {
+    final rnd = Random.secure();
+    for (var attempt = 0; ; attempt++) {
+      final digits = rnd.nextInt(1000000).toString().padLeft(6, '0');
+      try {
+        await _client.auth.signInAnonymously(
+          data: {
+            'username': '${Validators.guestPrefix}$digits',
+            'display_name': S.guestName,
+          },
+        );
+        return;
+      } on AuthException catch (e) {
+        final mapped = mapError(e, duringSignup: true);
+        // Profile trigger rejected the name (taken): try another one.
+        if (mapped.message != S.errSignupFailed || attempt >= 2) throw mapped;
+      } catch (e) {
+        throw mapError(e);
+      }
+    }
+  }
+
   Future<void> signOut() async {
     try {
       await _client.auth.signOut();
@@ -100,6 +128,8 @@ class AuthRepository {
         case 'email_address_invalid':
         case 'validation_failed':
           return const AppException(S.emailInvalid);
+        case 'anonymous_provider_disabled':
+          return const AppException(S.errGuestDisabled);
         case 'over_request_rate_limit':
         case 'over_email_send_rate_limit':
           return const AppException(S.errTooManyRequests);

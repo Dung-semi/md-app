@@ -13,11 +13,19 @@ import 'my_photos_section.dart';
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
-  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+  /// Signs out; a guest is warned first and can go straight to sign-up.
+  Future<void> _logout(
+    BuildContext context,
+    WidgetRef ref, {
+    bool toSignup = false,
+  }) async {
+    final guest = ref.read(authRepositoryProvider).isGuest;
+    final router = GoRouter.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(S.logoutConfirm),
+        title: Text(guest ? S.guestLogoutConfirm : S.logoutConfirm),
+        content: guest ? const Text(S.guestLogoutWarning) : null,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -25,7 +33,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(S.logout),
+            child: Text(guest ? S.guestLeave : S.logout),
           ),
         ],
       ),
@@ -35,6 +43,7 @@ class ProfileScreen extends ConsumerWidget {
     try {
       await ref.read(authRepositoryProvider).signOut();
       await HomeWidgetService.showSignedOut();
+      if (toSignup) router.go(Routes.signup);
     } on AppException catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
@@ -150,6 +159,35 @@ class ProfileScreen extends ConsumerWidget {
                       ],
                     ),
             ),
+            if (ref.read(authRepositoryProvider).isGuest) ...[
+              const SizedBox(height: 16),
+              Card(
+                color: scheme.secondaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        S.guestBanner,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(color: scheme.onSecondaryContainer),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        S.guestBannerHint,
+                        style: TextStyle(color: scheme.onSecondaryContainer),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: () => _logout(context, ref, toSignup: true),
+                        child: const Text(S.guestCreateAccount),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Card(
               child: ListTile(

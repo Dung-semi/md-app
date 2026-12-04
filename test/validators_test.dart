@@ -31,6 +31,12 @@ void main() {
       }
     });
 
+    test('guest prefix is reserved for "Dùng thử" accounts', () {
+      expect(Validators.username('khach_123456'), S.usernameReserved);
+      expect(Validators.username('Khach_abc'), S.usernameReserved);
+      expect(Validators.username('khachsan'), isNull);
+    });
+
     test('20 characters is the maximum', () {
       expect(Validators.username('a' * 20), isNull);
     });
