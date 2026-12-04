@@ -458,7 +458,11 @@ begin
   if public.unread_message_count() <> 1 then
     raise exception 'ANON TEST FAILED: unread_message_count wrong';
   end if;
-  if public.mark_read(b) <> 1 or public.unread_message_count() <> 0 then
+  -- Separate statements: a STABLE function in the same statement would
+  -- still see the snapshot from before mark_read ran.
+  n := public.mark_read(b);
+  if n <> 1 then raise exception 'ANON TEST FAILED: mark_read changed % rows, expected 1', n; end if;
+  if public.unread_message_count() <> 0 then
     raise exception 'ANON TEST FAILED: mark_read did not clear unread';
   end if;
   passed := passed + 1;
