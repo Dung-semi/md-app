@@ -1,9 +1,9 @@
 # Tiến độ MD
 
-## Đang ở: Giai đoạn 8 — Widget (chưa bắt đầu)
+## Đang ở: Giai đoạn 8 — Widget (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- (không có)
+- Widget đã chạy trên điện thoại (thêm widget, ảnh của mình, ảnh gần sau +1 ngày, chạm mở đúng ảnh). Phát hiện lỗi: tác vụ nền refresh token ở isolate riêng làm app bị đăng xuất → sửa bằng WidgetBridge (tác vụ nền giao việc cho app nếu app còn sống). Cần: người dùng đăng nhập lại, thử ép tác vụ nền khi app đang chạy (log "MDW handed off to app"), bỏ debugPrint "MDW", rồi analyze/test/commit và đưa bước thử.
 
 ## Đã xong
 - [x] 2026-12-04 — Giai đoạn 7 — Thông báo (người dùng nhờ Claude tự kiểm tra và đã đồng ý đóng): bảng `notifications` + `device_tokens`, trigger tạo thông báo (bình luận → chủ ảnh, lời mời, chấp nhận), Edge Function `push` gửi FCM, 2 Database Webhook (`messages`, `notifications`), màn hình 🔔 + huy hiệu, xin quyền thông báo có giải thích, bấm push mở đúng màn hình, không báo khi đang mở đúng chat, đăng xuất thì gỡ token. Migration `20261210000001_notifications.sql` đã chạy; kiểm thử ẩn danh PASSED (49 checks). Kiểm tra trên điện thoại với `mdtest_b`: push lời mời, tin nhắn (app nền + app tắt hẳn), bình luận. Hiện đang là bạn với `mdtest_b`; bình luận thử đã xóa.

@@ -8,6 +8,7 @@ import 'core/router/app_router.dart';
 import 'core/strings.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widget/widget_background.dart';
+import 'core/widget/widget_bridge.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,9 @@ Future<void> main() async {
   );
 
   // Home-screen widget refresh every ~30 min (SPEC 10).
+  // Background refresh hands off to this isolate while the app is alive,
+  // so only one Supabase client ever rotates the refresh token.
+  WidgetBridge.registerMain(Supabase.instance.client);
   scheduleWidgetRefresh();
 
   runApp(const ProviderScope(child: MdApp()));
