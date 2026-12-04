@@ -28,8 +28,8 @@ class Ocean {
   static const textMuted = Color(0xFFB8CBF2);
 
   /// Frosted glass fill for cards and inputs.
-  static const glass = Color(0x1AFFFFFF); // white 10%
-  static const glassStrong = Color(0x29FFFFFF); // white 16%
+  static const glass = Color(0xC70A2766); // deep blue glass, mostly opaque
+  static const glassStrong = Color(0xD9123683);
   static const glassBorder = Color(0x26FFFFFF); // white 15%
 
   /// Soft glow under glowing buttons.
@@ -69,7 +69,7 @@ class AppTheme {
           surfaceContainerLow: const Color(0xFF0A2560),
           surfaceContainer: Ocean.sheet,
           surfaceContainerHigh: const Color(0xFF113580),
-          surfaceContainerHighest: const Color(0x2EFFFFFF),
+          surfaceContainerHighest: Ocean.glass,
           outline: const Color(0x66FFFFFF),
           outlineVariant: Ocean.glassBorder,
           error: const Color(0xFFFF8A80),
@@ -196,7 +196,7 @@ class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Ocean.bar.withValues(alpha: 0.92),
         surfaceTintColor: Colors.transparent,
-        indicatorColor: Ocean.gold.withValues(alpha: 0.22),
+        indicatorColor: Colors.white.withValues(alpha: 0.14),
         iconTheme: WidgetStateProperty.resolveWith(
           (s) => IconThemeData(
             color: s.contains(WidgetState.selected)
