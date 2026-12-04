@@ -10,6 +10,7 @@ import '../../features/friends/user_profile_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/camera/camera_screen.dart';
 import '../../features/auth/signup_screen.dart';
+import '../../features/chat/chat_room_screen.dart';
 import '../../features/chat/chat_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/map/map_screen.dart';
@@ -35,6 +36,8 @@ class Routes {
   static const friends = '/friends';
   static const user = '/user/:id';
   static String userPath(String id) => '/user/$id';
+  static const chatRoom = '/chat/:id';
+  static String chatPath(String userId) => '/chat/$userId';
 }
 
 /// Notifies go_router to re-run redirects when auth state changes.
@@ -76,6 +79,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.user,
         builder: (_, state) =>
             UserProfileScreen(userId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.chatRoom,
+        builder: (_, state) =>
+            ChatRoomScreen(userId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: Routes.post,

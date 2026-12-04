@@ -41,6 +41,46 @@ class TimeFormat {
   static String relativeAndFull(DateTime t, {DateTime? now}) =>
       '${relative(t, now: now)} · ${full(t)}';
 
+  /// "14:32" (Vietnam time).
+  static String clock(DateTime t) {
+    final v = toVietnam(t);
+    return '${_two(v.hour)}:${_two(v.minute)}';
+  }
+
+  static int _vnDayDiff(DateTime t, DateTime now) {
+    final vt = toVietnam(t);
+    final vn = toVietnam(now);
+    return DateTime.utc(
+      vn.year,
+      vn.month,
+      vn.day,
+    ).difference(DateTime.utc(vt.year, vt.month, vt.day)).inDays;
+  }
+
+  static bool sameDay(DateTime a, DateTime b) => _vnDayDiff(a, b) == 0;
+
+  /// Conversation list: "14:32" today, "Hôm qua", "03/12", "03/12/2025".
+  static String chatListTime(DateTime t, {DateTime? now}) {
+    final n = now ?? DateTime.now();
+    final days = _vnDayDiff(t, n);
+    if (days <= 0) return clock(t);
+    if (days == 1) return 'Hôm qua';
+    final vt = toVietnam(t);
+    if (vt.year == toVietnam(n).year) {
+      return '${_two(vt.day)}/${_two(vt.month)}';
+    }
+    return '${_two(vt.day)}/${_two(vt.month)}/${vt.year}';
+  }
+
+  /// Day separator in a chat: "Hôm nay", "Hôm qua", "03/12/2026".
+  static String dayLabel(DateTime t, {DateTime? now}) {
+    final days = _vnDayDiff(t, now ?? DateTime.now());
+    if (days <= 0) return 'Hôm nay';
+    if (days == 1) return 'Hôm qua';
+    final vt = toVietnam(t);
+    return '${_two(vt.day)}/${_two(vt.month)}/${vt.year}';
+  }
+
   /// "Tháng 12/2026"
   static String monthLabel(DateTime t) {
     final v = toVietnam(t);

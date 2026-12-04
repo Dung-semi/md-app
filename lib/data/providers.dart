@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -5,6 +7,7 @@ import 'app_config_repository.dart';
 import 'auth_repository.dart';
 import 'friend_repository.dart';
 import 'geocoder.dart';
+import 'message_repository.dart';
 import 'post_repository.dart';
 import 'profile_repository.dart';
 
@@ -80,3 +83,40 @@ final incomingRequestCountProvider = Provider<int>(
           .length ??
       0,
 );
+
+final messageRepositoryProvider = Provider<MessageRepository>(
+  (ref) => MessageRepository(ref.watch(supabaseClientProvider)),
+);
+
+/// Tab "Tin nhắn". Invalidated on new messages, after sending/reading.
+final conversationsProvider = FutureProvider<List<Conversation>>((ref) async {
+  ref.watch(authStateProvider.select((s) => s.value?.session?.user.id));
+  return ref.watch(messageRepositoryProvider).conversations();
+});
+
+/// Badge on the "Tin nhắn" tab.
+final unreadTotalProvider = Provider<int>(
+  (ref) =>
+      ref
+          .watch(conversationsProvider)
+          .value
+          ?.fold<int>(0, (s, c) => s + c.unreadCount) ??
+      0,
+);
+
+/// Messages sent to me, live (Realtime on `messages` only, SPEC 8.4).
+/// One channel per signed-in user; closed on sign-out.
+final incomingMessagesProvider = StreamProvider<IncomingMessage>((ref) {
+  final uid = ref.watch(
+    authStateProvider.select((s) => s.value?.session?.user.id),
+  );
+  final repo = ref.watch(messageRepositoryProvider);
+  if (uid == null || repo.myId == null) return const Stream.empty();
+  final ctrl = StreamController<IncomingMessage>();
+  final ch = repo.subscribeIncoming(ctrl.add);
+  ref.onDispose(() {
+    repo.unsubscribe(ch);
+    ctrl.close();
+  });
+  return ctrl.stream;
+});

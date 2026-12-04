@@ -136,9 +136,7 @@ class _Header extends ConsumerWidget {
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                   icon: const Icon(Icons.chat_bubble_outline),
                   label: const Text(S.message),
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text(S.chatComingSoon)),
-                  ),
+                  onPressed: () => context.push(Routes.chatPath(user.id)),
                 ),
               ),
               const SizedBox(width: 12),

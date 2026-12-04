@@ -201,7 +201,22 @@ class S {
   static const reported = 'Đã báo cáo. Cảm ơn bạn!';
   static const alreadyReported = 'Bạn đã báo cáo mục này rồi';
   static const cannotReportOwn = 'Không thể báo cáo nội dung của chính bạn';
-  static const chatComingSoon = 'Nhắn tin sẽ có ở Giai đoạn 6.';
+  // Chat
+  static const noConversations =
+      'Chưa có cuộc trò chuyện. Kết bạn để nhắn tin.';
+  static const findFriends = 'Tìm bạn bè';
+  static const startChat = 'Bắt đầu trò chuyện';
+  static const you = 'Bạn';
+  static const messageHint = 'Nhắn tin…';
+  static const notFriendsCannotSend =
+      'Hai bạn không còn là bạn bè nên không gửi được tin nhắn.';
+  static const noMessagesYet = 'Chưa có tin nhắn. Gửi lời chào nhé!';
+  static const today = 'Hôm nay';
+  static const yesterday = 'Hôm qua';
+  static const sendFailed = 'Không gửi được tin nhắn';
+  static const errNotFriends = 'Chỉ nhắn tin được với bạn bè';
+  static const errInvalidMessage = 'Tin nhắn cần từ 1 đến 1000 ký tự';
+  static const errDailyMessageLimit = 'Bạn đã gửi quá nhiều tin nhắn hôm nay';
 
   // Me tab
   static const settings = 'Cài đặt';
