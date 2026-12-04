@@ -7,6 +7,7 @@ import 'core/config/env.dart';
 import 'core/router/app_router.dart';
 import 'core/strings.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/ocean_background.dart';
 import 'core/widget/widget_background.dart';
 import 'core/widget/widget_bridge.dart';
 import 'data/local_store.dart';
@@ -51,9 +52,11 @@ class MdApp extends ConsumerWidget {
     return MaterialApp.router(
       title: S.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.system,
+      // Always the ocean look, whatever the system setting (SPEC 6, 18).
+      theme: AppTheme.ocean(),
+      themeMode: ThemeMode.light,
+      builder: (context, child) =>
+          OceanBackground(child: child ?? const SizedBox.shrink()),
       routerConfig: ref.watch(routerProvider),
     );
   }

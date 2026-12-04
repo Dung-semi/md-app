@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/strings.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/ui/press_feedback.dart';
 import '../notifications/notifications_screen.dart';
 import '../../core/utils/nearby.dart';
@@ -703,6 +704,7 @@ class _ShutterButton extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(color: scheme.secondary, width: size * 0.045),
+            boxShadow: Ocean.glow(scheme.secondary, blur: size * 0.4),
           ),
           child: Material(
             color: scheme.secondary,
