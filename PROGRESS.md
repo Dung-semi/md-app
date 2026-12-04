@@ -3,7 +3,7 @@
 ## Đang ở: Giai đoạn 6 — Nhắn tin (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- GĐ6: bắt đầu — viết migration messages (RLS + Realtime).
+- GĐ6: migration `20261209000001_messages.sql` + app chat đã commit và cài lên điện thoại. Bước tiếp: người dùng chạy migration + `anonymity_test.sql` (mong đợi PASSED 45 checks) → Claude kết bạn lại với `mdtest_b`, nhắn qua lại (script REST + điện thoại), kiểm tra tin hiện ngay, chưa đọc, hủy kết bạn thì không gửi được → dọn dữ liệu, xin đóng GĐ6.
 
 ## Đã xong
 - [x] 2026-12-04 — Giai đoạn 5 — Bạn bè (người dùng nhờ Claude tự kiểm tra và đã đồng ý đóng): tìm theo username, lời mời (gửi/chấp nhận/từ chối/hủy) + huy hiệu ở tab Tôi, danh sách bạn, trang cá nhân người khác (bạn bè: bản đồ nhỏ "Những nơi đã chụp" + lưới, chỉ ảnh công khai; người lạ: chỉ tên), bộ lọc Bạn bè trên bản đồ, bấm tên tác giả/người bình luận mở trang, đổi tên hiển thị. Migration `20261208000001_friends.sql` đã chạy; kiểm thử ẩn danh PASSED (40 checks). Kiểm tra đầu-cuối bằng `mdtest_b` qua API + trên điện thoại; dữ liệu thử đã xóa, đã hủy kết bạn.
