@@ -29,6 +29,7 @@ declare
   keys text;
   ok boolean;
   b_msg uuid;
+  g uuid := gen_random_uuid();
 begin
   -- ---------- setup (as postgres) ----------
   insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -103,6 +104,41 @@ begin
     raise exception 'ANON TEST FAILED: public post does not show its author';
   end if;
   passed := passed + 1;
+
+  -- ---------- Phase 8.5: "Dùng thử" guest (Supabase anonymous sign-in) ----------
+  execute 'reset role';
+  insert into auth.users (id, aud, role, is_anonymous, raw_user_meta_data, created_at, updated_at)
+  values (g, 'authenticated', 'authenticated', true,
+          jsonb_build_object('username', 'khach_' || substr(replace(g::text, '-', ''), 1, 6),
+                             'display_name', 'Khách'), now(), now());
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', g, 'role', 'authenticated', 'is_anonymous', true)::text, true);
+  execute 'set local role authenticated';
+  -- guest cannot read the posts table directly
+  begin
+    select count(*) into n from public.posts;
+    raise exception 'ANON TEST FAILED (8.5): guest can SELECT posts directly';
+  exception when insufficient_privilege then
+    passed := passed + 1;
+  end;
+  -- guest gets the anonymous post without its author
+  select * into r from public.get_post(anon_post);
+  if r.id is null then raise exception 'ANON TEST FAILED (8.5): guest cannot read the anonymous post'; end if;
+  if r.author_id is not null or r.author_username is not null
+     or r.author_display_name is not null or r.is_mine
+     or row_to_json(r)::text like '%' || a::text || '%' or row_to_json(r)::text like '%' || a_name || '%' then
+    raise exception 'ANON TEST FAILED (8.5): get_post leaks the anonymous author to a guest';
+  end if;
+  passed := passed + 1;
+  -- guest has a profile like everyone else (trigger ran)
+  execute 'reset role';
+  select count(*) into n from public.profiles where id = g and username like 'khach_%';
+  if n <> 1 then raise exception 'ANON TEST FAILED (8.5): guest profile not created'; end if;
+  passed := passed + 1;
+  -- back to B for the remaining checks
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
 
   -- Phase 3: get_posts_at hides the author of the anonymous post
   select count(*) into n from public.get_posts_at(10.7769, 106.7009, 50) g
