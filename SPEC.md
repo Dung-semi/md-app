@@ -120,7 +120,7 @@
 
 ## 6. Trải nghiệm người dùng — từng màn hình
 
-Thanh điều hướng dưới cùng có 4 tab: **Trang chính · Bản đồ · Tin nhắn · Tôi**. Giao diện theo chế độ sáng/tối của hệ thống.
+Thanh điều hướng dưới cùng có 4 tab: **Trang chính · Bản đồ · Tin nhắn · Tôi**. Giao diện **luôn dùng phong cách "biển đêm"** (Mục 18), không đổi theo chế độ sáng/tối của hệ thống (người dùng chọn 2026-12-04).
 
 ### 6.1 Đăng ký / Đăng nhập
 - **Đăng ký:** email, mật khẩu (≥ 8 ký tự), tên người dùng (`username`: 3–20 ký tự, chỉ `a-z 0-9 _`, không trùng, kiểm tra trùng ngay khi gõ xong), tên hiển thị (tùy chọn).
@@ -542,7 +542,14 @@ flutter_launcher_icons:
 ```
 Màn hình chờ (`flutter_native_splash`): nền `#2F6BFF`, giữa là `md_icon_foreground_1024.png`.
 
-**Màu thương hiệu** (dùng làm theme của app):
+**Phong cách trong app "biển đêm"** (người dùng chọn 2026-12-04, lấy cảm hứng từ ảnh mặt nước xanh lấp lánh có cá vàng phát sáng; thay cho bảng màu theme cũ bên dưới, logo/icon/màn hình chờ giữ nguyên):
+- Nền: gradient xanh biển từ `#041640` (đáy) lên `#0B3FA8` (trên), phủ hoa văn ánh nước (caustics) và vài đốm sáng, vẽ bằng code, tĩnh (không tốn pin).
+- Chữ chính `#F4F8FF`, chữ phụ `#B8CBF2` (tương phản ≥ 4.5:1 trên nền).
+- Thẻ/ô nhập: kính mờ xanh (trắng 8–12% trên nền) + viền trắng mảnh; hộp thoại/bảng dưới `#0C2C72`.
+- Nhấn chính **vàng phát sáng** `#FFB547` (nút chính, tab đang chọn, liên kết); nhấn phụ **cam ấm** `#FF9A3D` (nút chụp, ghim ảnh, huy hiệu); điểm sáng **xanh ngọc** `#7FD6FF`. Nút chụp và nút chính có quầng sáng (glow).
+- Màn hình chụp ảnh giữ nền đen; bản đồ giữ style OpenFreeMap.
+
+**Màu thương hiệu cũ** (vẫn dùng cho logo, icon, màn hình chờ, thông báo):
 - Chính: xanh dương `#2F6BFF` (nút chính, thanh điều hướng đang chọn, liên kết).
 - Nhấn: cam `#FF8A3D`. **Ghim ảnh trên bản đồ dùng màu cam này** cho đồng bộ với logo.
 - Nền sáng `#F7F8FA`, chữ chính `#141414`, chữ phụ `#4B5563`. Chế độ tối tự suy ra từ các màu trên, giữ đủ độ tương phản (chữ ≥ 4.5:1).
