@@ -117,6 +117,9 @@ class HomeWidgetService {
       return client.auth.currentSession != null;
     } on AuthRetryableFetchException {
       return null;
+    } on AuthApiException catch (e) {
+      // Rate limited: the session may still be fine, try next time.
+      return e.statusCode == '429' ? null : false;
     } on AuthException {
       return false;
     } catch (_) {

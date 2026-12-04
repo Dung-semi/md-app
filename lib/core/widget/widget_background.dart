@@ -5,6 +5,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../config/env.dart';
 import 'home_widget_service.dart';
+import 'widget_bridge.dart';
 
 const _taskName = 'md_widget_refresh';
 
@@ -14,6 +15,8 @@ void widgetCallbackDispatcher() {
   Workmanager().executeTask((task, _) async {
     DartPluginRegistrant.ensureInitialized();
     if (!Env.isConfigured) return true;
+    // App running: let its own Supabase client do it (see WidgetBridge).
+    if (await WidgetBridge.handOffToMain()) return true;
     try {
       // Same on-device session storage as the app (SPEC 10).
       await Supabase.initialize(
