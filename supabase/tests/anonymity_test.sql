@@ -483,6 +483,66 @@ begin
   if n <> 1 then raise exception 'ANON TEST FAILED: old messages gone after unfriending'; end if;
   passed := passed + 1;
 
+  -- ---------- Phase 7 (9.6): notifications about posts go to the owner only ----------
+  execute 'reset role';
+  -- server-side truth: every comment notification for the anonymous post is for A
+  select count(*) into n from public.notifications
+   where type = 'comment' and ref_id = anon_post and user_id <> a;
+  if n <> 0 then raise exception 'ANON TEST FAILED (9.6): someone other than the owner got a notification about the anonymous post'; end if;
+  -- A's own comment made no notification; B's comment made exactly one
+  select count(*) into n from public.notifications
+   where type = 'comment' and ref_id = anon_post and user_id = a;
+  if n <> 1 then raise exception 'ANON TEST FAILED (9.6): owner should have exactly 1 comment notification, got %', n; end if;
+  passed := passed + 1;
+
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from public.get_notifications() g
+   where g.type = 'comment' and g.ref_id = anon_post and g.actor_id = b;
+  if n <> 1 then raise exception 'ANON TEST FAILED: owner does not see the comment notification'; end if;
+  select count(*) into n from public.get_notifications() g where g.type = 'friend_request' and g.actor_id = b;
+  if n <> 1 then raise exception 'ANON TEST FAILED: friend request notification missing'; end if;
+  if public.unread_notification_count() < 2 then
+    raise exception 'ANON TEST FAILED: unread_notification_count too low';
+  end if;
+  n := public.mark_notifications_read();
+  if public.unread_notification_count() <> 0 then
+    raise exception 'ANON TEST FAILED: mark_notifications_read did not clear';
+  end if;
+  passed := passed + 1;
+
+  -- B (a commenter, not the owner) and C get nothing that points at A's posts
+  execute 'reset role';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from public.get_notifications() g where g.ref_id in (anon_post, open_post);
+  if n <> 0 then raise exception 'ANON TEST FAILED (9.6): a commenter got a notification about A''s post'; end if;
+  select count(*) into n from public.get_notifications() g where g.type = 'friend_accepted' and g.actor_id = a;
+  if n <> 1 then raise exception 'ANON TEST FAILED: friend accepted notification missing'; end if;
+  begin
+    perform * from public.notifications;
+    raise exception 'ANON TEST FAILED: notifications readable directly';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform * from public.device_tokens;
+    raise exception 'ANON TEST FAILED: device_tokens readable directly';
+  exception when insufficient_privilege then null;
+  end;
+  perform public.register_device_token('test-token-for-b-0123456789');
+  perform public.remove_device_token('test-token-for-b-0123456789');
+  passed := passed + 1;
+
+  execute 'reset role';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from public.get_notifications() g where g.ref_id in (anon_post, open_post);
+  if n <> 0 then raise exception 'ANON TEST FAILED (9.6): a stranger got a notification about A''s post'; end if;
+  passed := passed + 1;
+
   -- ---------- ban A: A's posts disappear, A cannot comment ----------
   execute 'reset role';
   update public.profiles set is_banned = true where id = a;
