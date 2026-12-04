@@ -1,6 +1,6 @@
 # Tiến độ MD
 
-## Đang ở: Giai đoạn 9 — Hoàn thiện và phát hành APK (chưa bắt đầu)
+## Đang ở: Giai đoạn 8.5 — Dùng thử + làm mượt giao diện (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
 - (không có)

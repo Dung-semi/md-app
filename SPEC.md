@@ -126,6 +126,7 @@ Thanh điều hướng dưới cùng có 4 tab: **Trang chính · Bản đồ ·
 - **Đăng ký:** email, mật khẩu (≥ 8 ký tự), tên người dùng (`username`: 3–20 ký tự, chỉ `a-z 0-9 _`, không trùng, kiểm tra trùng ngay khi gõ xong), tên hiển thị (tùy chọn).
 - **Đăng nhập:** email + mật khẩu. Giữ đăng nhập sau khi tắt app.
 - Lỗi hiển thị bằng tiếng Việt dễ hiểu ("Email đã được dùng", "Sai mật khẩu"…).
+- **Dùng thử (khách):** nút "Dùng thử, không cần đăng ký" trên màn hình đăng nhập → đăng nhập ẩn danh của Supabase (Anonymous Sign-Ins, miễn phí), mỗi lần bấm tạo một tài khoản khách riêng với username tự sinh `khach_` + 6 chữ số (trùng thì thử lại), tên hiển thị "Khách". Khách dùng **đầy đủ** tính năng như người thật (đăng ảnh, bình luận, kết bạn, nhắn tin) và chịu mọi giới hạn chung. Tab Tôi hiện dải "Bạn đang dùng thử" + nút "Tạo tài khoản thật". Khách đăng xuất (hoặc bấm "Tạo tài khoản thật") thì hỏi xác nhận vì **không đăng nhập lại được tài khoản khách**; dữ liệu khách không chuyển sang tài khoản thật. Username người thật không được bắt đầu bằng `khach_`. Không dùng tài khoản demo chung (mật khẩu nằm trong APK, mọi người thấy tin nhắn của nhau).
 
 ### 6.2 Tab Trang chính
 ```
@@ -452,6 +453,12 @@ Mỗi giai đoạn kết thúc khi **đạt hết tiêu chí "Xong khi"**, đã 
 ### Giai đoạn 8 — Widget
 - Theo Mục 10.
 - **Xong khi:** thêm widget ra màn hình chính; vừa đăng ảnh thì widget hiện ảnh đó; đổi giờ hệ thống/chờ hơn 24 giờ (hoặc giả lập) thì widget chuyển sang ảnh gần đó; bấm widget mở đúng ảnh.
+
+### Giai đoạn 8.5 — Dùng thử + làm mượt giao diện (người dùng thêm 2026-12-04)
+- Đăng nhập khách theo Mục 6.1 (người dùng bật "Allow anonymous sign-ins" trên dashboard).
+- Claude rà từng màn hình trên điện thoại, gửi danh sách đề xuất cải thiện giao diện/thao tác cho người dùng duyệt, rồi mới sửa. Không thêm tính năng ngoài SPEC, không đổi luật cứng.
+- Kiểm thử ẩn danh thêm: tài khoản khách cũng không SELECT trực tiếp được `posts` và không thấy tác giả ảnh ẩn danh.
+- **Xong khi:** bấm "Dùng thử" là vào app ngay, đăng được ảnh; đăng xuất khách có cảnh báo; các thay đổi giao diện đã duyệt được làm và người dùng thử thấy ổn.
 
 ### Giai đoạn 9 — Hoàn thiện và phát hành APK
 - Xử lý trạng thái trống/lỗi/mất mạng ở mọi màn hình; kiểm tra lại icon app và màn hình chờ.
