@@ -3,7 +3,7 @@
 ## Đang ở: Giai đoạn 8.5 — Dùng thử + làm mượt giao diện (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- (không có)
+- GĐ8.5: code đăng nhập khách + 4 mục giao diện (bản đồ, trang chính, rung/nhấn, hướng dẫn lần đầu) + sửa nút hộp thoại đã xong và commit. Đã thử trên máy: bản đồ, trang chính, màn hướng dẫn, lỗi "chế độ dùng thử đang tắt". Chờ người dùng bật "Allow anonymous sign-ins" trên dashboard để thử khách (đăng ảnh, cảnh báo thoát), rồi chạy kiểm thử ẩn danh có thêm tài khoản khách. Tài khoản thật đang đăng xuất (người dùng tự đăng nhập lại).
 
 ## Đã xong
 - [x] 2026-12-04 — Giai đoạn 8 — Widget (người dùng đã thử trên điện thoại và đồng ý đóng): widget Android 2×2 co giãn được, hiện ảnh của mình trong 24 giờ → ảnh gần (xoay vòng, không tên tác giả) → "Mở MD để xem ảnh gần bạn"; hết phiên thì "Mở MD để đăng nhập lại". Cập nhật mỗi ~30 phút khi có mạng (workmanager), khi đăng ảnh, khi mở app; chạm mở đúng ảnh (app đang chạy hoặc đã tắt). Sửa lỗi đăng xuất do 2 isolate cùng refresh token (`WidgetBridge`). Không đổi DB nên không chạy lại kiểm thử ẩn danh (lần cuối 49 checks PASSED). Ảnh thử của `mdtest_b` đã xóa; điện thoại đã về giờ tự động.
