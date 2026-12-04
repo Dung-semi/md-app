@@ -28,6 +28,7 @@ declare
   b_comment uuid;
   keys text;
   ok boolean;
+  b_msg uuid;
 begin
   -- ---------- setup (as postgres) ----------
   insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
@@ -403,6 +404,81 @@ begin
   if n <> 0 then raise exception 'ANON TEST FAILED: hidden post still on the map'; end if;
   passed := passed + 1;
 
+  -- ---------- Phase 6: messages (friends only, RLS, read state) ----------
+  -- A and B are accepted friends at this point.
+  execute 'reset role';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select s.id into b_msg from public.send_message(a, 'hello A') s;
+  select count(*) into n from public.messages;
+  if b_msg is null or n <> 1 then
+    raise exception 'ANON TEST FAILED: B cannot send to friend A or cannot read own message';
+  end if;
+  ok := false;
+  begin
+    update public.messages set body = 'edited' where id = b_msg;
+  exception when insufficient_privilege then ok := true;
+  end;
+  if not ok then raise exception 'ANON TEST FAILED: messages can be updated directly'; end if;
+  passed := passed + 1;
+
+  -- C (stranger): cannot send, cannot read A-B messages, cannot insert directly
+  execute 'reset role';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  ok := false;
+  begin
+    perform public.send_message(a, 'hi from stranger');
+  exception when others then ok := sqlerrm = 'not_friends';
+  end;
+  if not ok then raise exception 'ANON TEST FAILED: stranger can message A'; end if;
+  select count(*) into n from public.messages;
+  if n <> 0 then raise exception 'ANON TEST FAILED: stranger can read other people''s messages'; end if;
+  select count(*) into n from public.get_messages(a);
+  if n <> 0 then raise exception 'ANON TEST FAILED: get_messages leaks to a stranger'; end if;
+  ok := false;
+  begin
+    insert into public.messages (sender_id, recipient_id, body) values (c, a, 'direct');
+  exception when insufficient_privilege then ok := true;
+  end;
+  if not ok then raise exception 'ANON TEST FAILED: messages can be inserted directly'; end if;
+  passed := passed + 1;
+
+  -- A: sees the conversation with 1 unread, marks it read
+  execute 'reset role';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select * into r from public.get_conversations() g where g.user_id = b;
+  if r.unread_count <> 1 or r.last_body <> 'hello A' or r.last_from_me or not r.is_friend then
+    raise exception 'ANON TEST FAILED: get_conversations wrong for recipient';
+  end if;
+  if public.unread_message_count() <> 1 then
+    raise exception 'ANON TEST FAILED: unread_message_count wrong';
+  end if;
+  if public.mark_read(b) <> 1 or public.unread_message_count() <> 0 then
+    raise exception 'ANON TEST FAILED: mark_read did not clear unread';
+  end if;
+  passed := passed + 1;
+
+  -- A unfriends B: B can no longer send, but still reads old messages
+  perform public.remove_friend(b);
+  execute 'reset role';
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  ok := false;
+  begin
+    perform public.send_message(a, 'after unfriend');
+  exception when others then ok := sqlerrm = 'not_friends';
+  end;
+  if not ok then raise exception 'ANON TEST FAILED: can still message after unfriending'; end if;
+  select count(*) into n from public.get_messages(a);
+  if n <> 1 then raise exception 'ANON TEST FAILED: old messages gone after unfriending'; end if;
+  passed := passed + 1;
+
   -- ---------- ban A: A's posts disappear, A cannot comment ----------
   execute 'reset role';
   update public.profiles set is_banned = true where id = a;
@@ -460,6 +536,10 @@ begin
    where pubname = 'supabase_realtime' and schemaname = 'public'
      and tablename in ('posts', 'comments', 'likes');
   if n <> 0 then raise exception 'ANON TEST FAILED (9.4): Realtime enabled on posts/comments/likes'; end if;
+  passed := passed + 1;
+  select count(*) into n from pg_publication_tables
+   where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages';
+  if n <> 1 then raise exception 'ANON TEST FAILED (9.4): Realtime not enabled on messages'; end if;
   passed := passed + 1;
 
   raise exception 'ALL ANONYMITY TESTS PASSED (% checks). All test data rolled back.', passed;
