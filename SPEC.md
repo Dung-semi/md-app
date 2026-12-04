@@ -457,6 +457,11 @@ Mỗi giai đoạn kết thúc khi **đạt hết tiêu chí "Xong khi"**, đã 
 ### Giai đoạn 8.5 — Dùng thử + làm mượt giao diện (người dùng thêm 2026-12-04)
 - Đăng nhập khách theo Mục 6.1 (người dùng bật "Allow anonymous sign-ins" trên dashboard).
 - Claude rà từng màn hình trên điện thoại, gửi danh sách đề xuất cải thiện giao diện/thao tác cho người dùng duyệt, rồi mới sửa. Không thêm tính năng ngoài SPEC, không đổi luật cứng.
+- Đã duyệt (2026-12-04):
+  - **Bản đồ:** dải mờ dưới thanh trạng thái; lúc tải hiện "Đang tải bản đồ…"; nút "Tất cả | Bạn bè" tô rõ lựa chọn + dấu ✓.
+  - **Trang chính:** dòng "Vuốt lên để xem ảnh gần bạn" chạm vào cũng mở; khi chưa có ảnh gần thì có nút "Chụp ngay" và "Mở bản đồ".
+  - **Cảm giác bấm:** rung nhẹ khi chụp, thả tim, gửi tin/bình luận; nút chụp thu nhỏ khi nhấn; tim nảy khi thả.
+  - **Hướng dẫn lần đầu:** 3 trang vuốt (Chụp → Ảnh lên bản đồ → Xem ảnh gần bạn, ẩn danh khi muốn), nút "Bỏ qua"/"Bắt đầu"; hiện một lần trước màn hình đăng nhập, nhớ trên máy.
 - Kiểm thử ẩn danh thêm: tài khoản khách cũng không SELECT trực tiếp được `posts` và không thấy tác giả ảnh ẩn danh.
 - **Xong khi:** bấm "Dùng thử" là vào app ngay, đăng được ảnh; đăng xuất khách có cảnh báo; các thay đổi giao diện đã duyệt được làm và người dùng thử thấy ổn.
 
