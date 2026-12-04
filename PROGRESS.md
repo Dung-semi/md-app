@@ -3,7 +3,7 @@
 ## Đang ở: Giai đoạn 8.5 — Dùng thử + làm mượt giao diện (đang làm)
 
 ## Việc dở dang (nếu hết lượt giữa chừng)
-- GĐ8.5 code xong, đã tự kiểm tra trên điện thoại, kiểm thử ẩn danh PASSED (52 checks). Đã thêm giao diện "biển đêm" (SPEC 18) theo ảnh người dùng gửi; đã xem Trang chính + Tôi trên máy. Còn rà nốt: Bản đồ, Tin nhắn, chat, chi tiết ảnh, đăng nhập/đăng ký, hướng dẫn, hộp thoại. Sau đó chờ người dùng thử và xác nhận đóng.
+- GĐ8.5 code xong, đã tự kiểm tra trên điện thoại, kiểm thử ẩn danh PASSED (52 checks). Đã thêm giao diện "biển đêm" (SPEC 18) theo ảnh người dùng gửi; đã tự xem trên máy: Trang chính, Bản đồ, Tin nhắn, chat, chi tiết ảnh, menu, Bạn bè, Thông báo, Tôi. Đăng nhập/đăng ký/hướng dẫn chưa tự xem được (cần đăng xuất, không được nhập mật khẩu người dùng) → nằm trong bước thử của người dùng. Chờ người dùng thử và xác nhận đóng.
 
 ## Đã xong
 - [x] 2026-12-04 — Giai đoạn 8 — Widget (người dùng đã thử trên điện thoại và đồng ý đóng): widget Android 2×2 co giãn được, hiện ảnh của mình trong 24 giờ → ảnh gần (xoay vòng, không tên tác giả) → "Mở MD để xem ảnh gần bạn"; hết phiên thì "Mở MD để đăng nhập lại". Cập nhật mỗi ~30 phút khi có mạng (workmanager), khi đăng ảnh, khi mở app; chạm mở đúng ảnh (app đang chạy hoặc đã tắt). Sửa lỗi đăng xuất do 2 isolate cùng refresh token (`WidgetBridge`). Không đổi DB nên không chạy lại kiểm thử ẩn danh (lần cuối 49 checks PASSED). Ảnh thử của `mdtest_b` đã xóa; điện thoại đã về giờ tự động.

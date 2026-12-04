@@ -320,7 +320,10 @@ class _MyPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final latest = ref.watch(myPostsProvider).value?.firstOrNull;
+    final mine = ref.watch(myPostsProvider);
+    // Still loading the first time: a spinner, not "no photo yet".
+    final loading = mine.isLoading && !mine.hasValue;
+    final latest = mine.value?.firstOrNull;
     final showLatest =
         latest != null &&
         DateTime.now().difference(latest.takenAt) < const Duration(hours: 24);
@@ -368,24 +371,26 @@ class _MyPage extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(32),
                         ),
                         child: Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.photo_camera_outlined,
-                                size: 48,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                S.noPhotoToday,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: scheme.onSurfaceVariant,
+                          child: loading
+                              ? const CircularProgressIndicator()
+                              : Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.photo_camera_outlined,
+                                      size: 48,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      S.noPhotoToday,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ],
-                          ),
                         ),
                       ),
               ),
