@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">MD</string>
+    <string name="widget_description">Ảnh của bạn hoặc ảnh gần bạn</string>
+    <string name="widget_empty">Mở MD để xem ảnh gần bạn</string>
+    <string name="widget_signed_out">Mở MD để đăng nhập lại</string>
+    <string name="widget_photo_description">Ảnh trên MD</string>
+</resources>

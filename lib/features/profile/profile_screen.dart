@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/push/push_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/strings.dart';
+import '../../core/widget/home_widget_service.dart';
 import '../../data/auth_repository.dart';
 import '../../data/providers.dart';
 import 'my_photos_section.dart';
@@ -33,6 +34,7 @@ class ProfileScreen extends ConsumerWidget {
     await ref.read(pushServiceProvider).unregister();
     try {
       await ref.read(authRepositoryProvider).signOut();
+      await HomeWidgetService.showSignedOut();
     } on AppException catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)

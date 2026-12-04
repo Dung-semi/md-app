@@ -7,6 +7,7 @@ import 'core/config/env.dart';
 import 'core/router/app_router.dart';
 import 'core/strings.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widget/widget_background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +28,9 @@ Future<void> main() async {
     url: Env.supabaseUrl,
     publishableKey: Env.supabasePublishableKey,
   );
+
+  // Home-screen widget refresh every ~30 min (SPEC 10).
+  scheduleWidgetRefresh();
 
   runApp(const ProviderScope(child: MdApp()));
 }

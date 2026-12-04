@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/strings.dart';
 import '../../core/utils/post_rules.dart';
+import '../../core/widget/home_widget_service.dart';
 import '../../data/auth_repository.dart';
 import '../../data/place_label.dart';
 import '../../data/post_repository.dart';
@@ -150,6 +151,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
             ),
           );
       ref.invalidate(myPostsProvider);
+      HomeWidgetService.refresh(ref.read(supabaseClientProvider));
       if (mounted) Navigator.of(context).pop(true);
     } on AppException catch (e) {
       if (!mounted) return;

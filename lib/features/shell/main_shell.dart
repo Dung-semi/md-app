@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/push/push_provider.dart';
 import '../../core/strings.dart';
+import '../../core/widget/home_widget_service.dart';
+import '../../core/widget/widget_pick.dart';
 import '../../data/providers.dart';
 
 /// Bottom navigation with the 4 tabs from SPEC section 6.
@@ -21,6 +26,7 @@ class MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<MainShell> {
   late final AppLifecycleListener _life;
+  StreamSubscription<Uri?>? _widgetTaps;
 
   @override
   void initState() {
@@ -29,9 +35,31 @@ class _MainShellState extends ConsumerState<MainShell> {
       onResume: () {
         ref.invalidate(conversationsProvider);
         ref.invalidate(notificationsProvider);
+        _refreshWidget();
       },
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startPush());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startPush();
+      _refreshWidget();
+      _listenWidgetTaps();
+    });
+  }
+
+  /// SPEC 10: the widget is updated whenever the app is opened.
+  void _refreshWidget() =>
+      HomeWidgetService.refresh(ref.read(supabaseClientProvider));
+
+  /// Widget tap → `mdapp://post/<id>` → Chi tiết ảnh.
+  Future<void> _listenWidgetTaps() async {
+    _widgetTaps = HomeWidget.widgetClicked.listen(_openFromWidget);
+    try {
+      _openFromWidget(await HomeWidget.initiallyLaunchedFromHomeWidget());
+    } catch (_) {}
+  }
+
+  void _openFromWidget(Uri? uri) {
+    final route = WidgetPick.routeForUri(uri);
+    if (route != null && mounted) context.push(route);
   }
 
   /// SPEC 11: register for push after sign-in; ask for the Android 13+
@@ -75,6 +103,7 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   void dispose() {
     _life.dispose();
+    _widgetTaps?.cancel();
     super.dispose();
   }
 
